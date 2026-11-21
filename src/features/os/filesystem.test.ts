@@ -74,6 +74,22 @@ describe('filesystem operations', () => {
     expect(stat(fs, '/home/dev/solo-copy.sh')?.nlink).toBe(2);
   });
 
+  it('should forbid creating a hard link to a directory to prevent cycles', () => {
+    const fs = createSeedFilesystem();
+
+    expect(link(fs, '/home/dev/projects-hardlink', '/home/dev/projects')).toBeUndefined();
+  });
+
+  it('should allocate 4 KB blocks (8 sectors of 512 B) for non-empty files and 0 for empty files', () => {
+    const fs = createSeedFilesystem();
+
+    const empty = createFile(fs, '/home/dev/empty.txt', 0o644, '');
+    const small = createFile(fs, '/home/dev/small.txt', 0o644, 'hola');
+
+    expect(empty?.blocks).toBe(0);
+    expect(small?.blocks).toBe(8);
+  });
+
   it('should release the inode only after the last hard link is removed', () => {
     const fs = createSeedFilesystem();
     const original = stat(fs, '/home/dev/run.sh');

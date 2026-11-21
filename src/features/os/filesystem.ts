@@ -11,6 +11,13 @@ import {
 } from './inode';
 
 export const ROOT_PATH = '/';
+export const VFS_BLOCK_SIZE = 4096;
+export const SECTORS_PER_BLOCK = VFS_BLOCK_SIZE / 512; // 8 sectores de 512 B por bloque de 4 KB
+
+/** Calcula los sectores de 512 B asignados en bloques enteros de 4 KB (fragmentación interna). */
+export function sectorsForBytes(bytes: number): number {
+  return bytes <= 0 ? 0 : Math.ceil(bytes / VFS_BLOCK_SIZE) * SECTORS_PER_BLOCK;
+}
 
 /**
  * Filesystem virtual en memoria.
@@ -179,7 +186,7 @@ export function createFile(
   const inode = allocateInode(fs.inodes, S_IFREG | permissions, fs.now());
   fs.blobs[inode.number] = content;
   inode.size = content.length;
-  inode.blocks = Math.ceil(content.length / 512);
+  inode.blocks = sectorsForBytes(content.length);
   fs.directories[parent].push({ name: basename(normalized), inodeNumber: inode.number });
 
   return inode;
@@ -195,8 +202,10 @@ export function writeFile(fs: Filesystem, path: string, content: string): boolea
 
   fs.blobs[inode.number] = content;
   inode.size = content.length;
-  inode.blocks = Math.ceil(content.length / 512);
-  inode.mtime = fs.now();
+  inode.blocks = sectorsForBytes(content.length);
+  const now = fs.now();
+  inode.mtime = now;
+  inode.ctime = now;
 
   return true;
 }
@@ -259,13 +268,18 @@ export function readlink(fs: Filesystem, path: string): string | undefined {
 
 /**
  * Crea un enlace duro: otra entrada de directorio que apunta al MISMO inodo.
+ * Prohibido para directorios (evita ciclos en el árbol de directorios según POSIX/Silberschatz).
  * Incrementa nlink, así que el inodo sobrevive al borrado de cualquiera de sus nombres.
  */
 export function link(fs: Filesystem, path: string, existingPath: string): Inode | undefined {
   const normalized = normalizePath(path);
   const source = stat(fs, existingPath);
 
-  if (!source || resolvePath(fs, normalized) !== undefined) {
+  if (
+    !source ||
+    getFileType(source.mode) === 'directory' ||
+    resolvePath(fs, normalized) !== undefined
+  ) {
     return undefined;
   }
 
@@ -276,6 +290,7 @@ export function link(fs: Filesystem, path: string, existingPath: string): Inode 
   }
 
   source.nlink += 1;
+  source.ctime = fs.now();
   fs.directories[parent].push({ name: basename(normalized), inodeNumber: source.number });
 
   return source;
@@ -322,6 +337,8 @@ export function unlink(fs: Filesystem, path: string): boolean {
   if (released) {
     delete fs.blobs[removed.inodeNumber];
     delete fs.links[removed.inodeNumber];
+  } else if (inode) {
+    inode.ctime = fs.now();
   }
 
   return true;
@@ -435,7 +452,7 @@ export interface FilesystemStats {
   totalSize: number;
 }
 
-/** Calcula el uso del filesystem. */
+/** Calcula el uso del filesystem (bloques de 4 KB). */
 export function filesystemStats(
   fs: Filesystem,
   capacityInodes = 64,
@@ -444,7 +461,10 @@ export function filesystemStats(
   const inodes = Object.values(fs.inodes.entries);
   const usedInodes = inodes.length;
   const totalSize = inodes.reduce((total, inode) => total + inode.size, 0);
-  const usedBlocks = inodes.reduce((total, inode) => total + inode.blocks, 0);
+  const usedBlocks = inodes.reduce(
+    (total, inode) => total + Math.ceil(inode.blocks / SECTORS_PER_BLOCK),
+    0,
+  );
 
   return {
     inodes: capacityInodes,

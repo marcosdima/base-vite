@@ -76,5 +76,17 @@ describe('TerminalPage', () => {
     fireEvent.change(input, { target: { value: 'ls' } });
     fireEvent.submit(form);
     expect(await screen.findByText(/#16\s+-rw-r--r--.*demo\.txt/i)).toBeInTheDocument();
+
+    // Stat on empty file shows NULL physical block
+    fireEvent.change(input, { target: { value: 'stat demo.txt' } });
+    fireEvent.submit(form);
+    expect(await screen.findByText(/NULL · sin bloques asignados/i)).toBeInTheDocument();
+
+    // Hard link to directory is rejected to prevent cycles
+    fireEvent.change(input, { target: { value: 'ln projects dir-link' } });
+    fireEvent.submit(form);
+    expect(
+      await screen.findByText(/No se permiten enlaces duros a directorios/i),
+    ).toBeInTheDocument();
   });
 });

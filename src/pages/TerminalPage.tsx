@@ -183,6 +183,14 @@ export function TerminalPage() {
             );
           } else {
             const sourcePath = resolveTarget(cwd, source);
+            const sourceInode = statPath(fsRef.current, sourcePath);
+            if (sourceInode && getFileType(sourceInode.mode) === 'directory') {
+              print(
+                `ln: '${source}': No se permiten enlaces duros a directorios (evita ciclos en el árbol; usa 'ln -s')`,
+                'error',
+              );
+              return;
+            }
             const linked = link(fsRef.current, linkPath, sourcePath);
             if (!linked) {
               print(`ln: no se pudo crear el enlace duro a '${source}'`, 'error');
@@ -303,6 +311,11 @@ export function TerminalPage() {
 
           if (vfsInode) {
             const fType = getFileType(vfsInode.mode);
+            const blocks4K = Math.ceil(vfsInode.blocks / (BLOCK_SIZE / 512));
+            const firstPhysStr =
+              vfsInode.size === 0 || vfsInode.blocks === 0
+                ? '0x00000000 (NULL · sin bloques asignados)'
+                : fmtHex(new BlockMap(1234 + vfsInode.number).directPhysical(0));
             print(`  Archivo: ${targetPath}`, 'success');
             print(
               `  Inodo: #${vfsInode.number} | Tipo: ${fType} | Enlaces: ${vfsInode.nlink}`,
@@ -313,7 +326,7 @@ export function TerminalPage() {
               'info',
             );
             print(
-              `  Tamaño: ${vfsInode.size} B | Sectores (512B): ${vfsInode.blocks} | Bloque Físico [0]: ${fmtHex(blockMap.directPhysical(0))}`,
+              `  Tamaño: ${vfsInode.size} B | Bloques (4KB): ${blocks4K} (Sectores 512B: ${vfsInode.blocks}) | Bloque Físico [0]: ${firstPhysStr}`,
               'muted',
             );
             return;
