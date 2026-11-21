@@ -107,6 +107,7 @@ describe('InodesPage', () => {
     fireEvent.click(metaSwitchBtn);
 
     expect(metaSwitchBtn).toHaveClass('active');
+    expect(screen.getByText(/Número de inodo \(sin nombre\)/i)).toBeInTheDocument();
     expect(screen.getByText(/Permisos de acceso/i)).toBeInTheDocument();
     expect(screen.getByText(/Tamaño del archivo/i)).toBeInTheDocument();
     expect(screen.getByText(/Propietario y grupo/i)).toBeInTheDocument();

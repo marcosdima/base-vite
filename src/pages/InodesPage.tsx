@@ -31,16 +31,15 @@ import { fmt, fmtHex, formatBytes } from '../utils/format';
 import { logSliderToValue, valueToLogSlider } from '../utils/range';
 
 const BASE_INODE_METADATA = {
+  inode_number: 24581,
   filename: 'documento.dat',
-  mode_octal: '0644',
+  mode_octal: '0100644 (permisos 0644)',
   mode_str: '-rw-r--r--',
-  user: 'ubuntu (1000)',
+  user: 'ubuntu:ubuntu (UID 1000 / GID 1000)',
   links_count: 1,
-  ext4_flags: '0x00000000 (Sin EXT4_EXTENTS_FL · Mapa Indirecto)',
   atime: '2026-11-10 12:45:02 UTC',
   mtime: '2026-11-10 12:48:30 UTC',
   ctime: '2026-11-10 12:48:30 UTC',
-  generation: '0x3fa1c94b',
 } as const;
 
 interface InodeMetaItem {
@@ -128,15 +127,15 @@ export function InodesPage() {
       return {
         title: 'Direccionamiento Directo',
         desc: `0 ≤ L < 12 ➜ i_block[${L}]`,
-        offsetMath: `L = ${L}`,
+        offsetMath: `Ranura directa = L = ${L} (sin bloques de índice)`,
       };
     }
     if (resolution.route === 'simple') {
       const N = L - 12;
       return {
-        title: 'Indirecto Simple (1 nivel)',
+        title: 'Indirecto Simple (1 nivel · 1.024 punteros/bloque)',
         desc: `N = L − 12 = ${fmt(N)}`,
-        offsetMath: `Entrada [${fmt(N)}] en tabla raíz de i_block[12]`,
+        offsetMath: `Entrada N1 = N = [${fmt(N)}] en tabla de i_block[12]`,
       };
     }
     if (resolution.route === 'double') {
@@ -144,9 +143,9 @@ export function InodesPage() {
       const n1 = Math.floor(N / 1024);
       const n2 = N % 1024;
       return {
-        title: 'Indirecto Doble (2 niveles)',
+        title: 'Indirecto Doble (2 niveles · 1.024 × 1.024)',
         desc: `N = L − 1.036 = ${fmt(N)}`,
-        offsetMath: `Subtabla N1: [${n1}]  │  Entrada N2: [${n2}]`,
+        offsetMath: `N1 = ⌊${fmt(N)} / 1024⌋ = [${n1}]  │  N2 = ${fmt(N)} % 1024 = [${n2}]`,
       };
     }
     const N = L - 1049612;
@@ -155,9 +154,9 @@ export function InodesPage() {
     const n2 = Math.floor(rem / 1024);
     const n3 = rem % 1024;
     return {
-      title: 'Indirecto Triple (3 niveles)',
+      title: 'Indirecto Triple (3 niveles · 1.024³)',
       desc: `N = L − 1.049.612 = ${fmt(N)}`,
-      offsetMath: `N1: [${n1}] ➜ N2: [${n2}] ➜ N3: [${n3}]`,
+      offsetMath: `N1 = ⌊N / 1024²⌋ = [${n1}] │ N2 = ⌊(N % 1024²) / 1024⌋ = [${n2}] │ N3 = N % 1024 = [${n3}]`,
     };
   }, [resolution]);
 
@@ -191,128 +190,116 @@ export function InodesPage() {
     }
   };
 
-  // Friendly metadata items with simple explanations
+  // Friendly metadata items aligned with Silberschatz (FCB / UNIX Inode model)
   const metaItems: InodeMetaItem[] = useMemo(() => {
     return [
       {
+        id: 'inode_num',
+        name: 'Número de inodo (sin nombre)',
+        techField: 'st_ino (Identificador del FCB)',
+        value: `#${metadata.inode_number} (El nombre vive en el directorio)`,
+        summary: 'Identidad real del archivo; el inodo NO guarda el nombre',
+        explanation:
+          'En el modelo de UNIX/Linux (Silberschatz), el inodo es el File Control Block (FCB) y se identifica únicamente por un número entero. El nombre "documento.dat" NO se almacena dentro del inodo, sino en una entrada del directorio que asocia (nombre ➜ número de inodo).',
+        kernelRole:
+          'Al abrir un archivo por su ruta, el kernel recorre las entradas de directorio para traducir el nombre al número de inodo y luego busca ese número en la tabla de inodos.',
+        command: 'ls -i documento.dat',
+      },
+      {
         id: 'mode',
-        name: 'Permisos de acceso',
+        name: 'Permisos de acceso y tipo',
         techField: 'st_mode (i_mode)',
         value: `${metadata.mode_str} (${metadata.mode_octal})`,
-        summary: 'Permisos de lectura y escritura para el dueño, lectura para otros',
+        summary: 'Tipo de archivo y permisos rwx para dueño, grupo y otros',
         explanation:
-          'Indica los permisos de lectura (r), escritura (w) y ejecución (x) asignados al dueño, al grupo y al resto de usuarios. También clasifica el tipo de archivo (en este caso archivo regular).',
+          'Almacena en un campo de 16 bits tanto el tipo de archivo (0100000 = archivo regular "-", directorio "d", enlace simbólico "l") como los permisos de lectura (r), escritura (w) y ejecución (x) para dueño, grupo y resto de usuarios.',
         kernelRole:
-          'Cada vez que un proceso intenta abrir o modificar el archivo mediante open(), el kernel de Linux consulta estos permisos para autorizar o bloquear el acceso.',
+          'Cada vez que un proceso intenta abrir el archivo mediante open(), el kernel verifica estos bits contra el usuario del proceso para autorizar o denegar la operación.',
         command: 'chmod 644 documento.dat',
+      },
+      {
+        id: 'owner',
+        name: 'Propietario y grupo',
+        techField: 'st_uid / st_gid (UID / GID)',
+        value: `${metadata.user}`,
+        summary: 'Identificadores del usuario y grupo dueños del archivo',
+        explanation:
+          'El inodo guarda los identificadores numéricos del usuario propietario (UID) y del grupo propietario (GID). En sistemas como Ubuntu, el primer usuario estándar suele tener UID 1000 y GID 1000.',
+        kernelRole:
+          'El sistema operativo compara el UID y GID del proceso que solicita acceso contra estos campos del inodo para saber si debe aplicarle los permisos de dueño, de grupo o de otros.',
+        command: 'chown ubuntu:ubuntu documento.dat',
+      },
+      {
+        id: 'links',
+        name: 'Enlaces duros (contador)',
+        techField: 'st_nlink (Contador de referencias)',
+        value: `${metadata.links_count} enlace${metadata.links_count === 1 ? '' : 's'}`,
+        summary: 'Cantidad de entradas de directorio que apuntan a este inodo',
+        explanation:
+          'Como el nombre vive en el directorio y no en el inodo, múltiples entradas en iguales o distintas carpetas pueden apuntar al mismo número de inodo (enlaces duros) compartiendo los mismos bloques de datos.',
+        kernelRole:
+          'Borrar un archivo con "rm" (unlink) solo resta 1 a este contador. El kernel recién libera el inodo y sus bloques de disco cuando el contador llega a 0 Y ningún proceso tiene el archivo abierto en memoria.',
+        command: 'ln documento.dat respaldo.dat',
       },
       {
         id: 'size',
         name: 'Tamaño del archivo',
         techField: 'st_size (i_size)',
         value: `${metadata.size_bytes.toLocaleString('es-AR')} bytes (${metadata.size_formatted})`,
-        summary: 'Longitud real de los datos del archivo',
+        summary: 'Longitud lógica en bytes del contenido del archivo',
         explanation:
-          'Es la cantidad exacta de bytes que contiene el archivo. Un archivo recién creado empieza con 0 B y su tamaño crece conforme se escriben datos.',
+          'Es la cantidad exacta de bytes de datos que contiene el archivo. Un archivo recién creado empieza con 0 B (punteros en NULL) y su tamaño lógico crece a medida que se escriben bytes.',
         kernelRole:
-          'El kernel utiliza este valor para determinar el final del archivo (EOF) y saber cuántos bytes debe devolver en operaciones de lectura.',
+          'El kernel utiliza este valor para determinar dónde termina el archivo (EOF) dentro del último bloque de datos asignado.',
         command: 'ls -lh documento.dat',
       },
       {
-        id: 'owner',
-        name: 'Propietario y grupo',
-        techField: 'st_uid / st_gid (i_uid / i_gid)',
-        value: `${metadata.user}`,
-        summary: 'Usuario y grupo del sistema dueños del archivo',
+        id: 'blocks',
+        name: 'Sectores ocupados en disco',
+        techField: 'st_blocks (Bloques físicos asignados)',
+        value: `${fmt(metadata.blocks_sectors)} sectores de 512 B (${fmt(totalBlocks)} bloques de 4 KB: datos + índices)`,
+        summary: 'Espacio físico real reservado en el almacenamiento',
         explanation:
-          'Identificadores numéricos (UID y GID) que asocian el archivo con una cuenta de usuario y un grupo en Linux. El usuario estándar de Ubuntu suele ser UID 1000.',
+          'El disco se asigna en bloques enteros de 4 KB (8 sectores de 512 B cada uno), lo que puede generar fragmentación interna. Además, este contador suma tanto los bloques de datos como los bloques de índices del árbol indirecto.',
         kernelRole:
-          'El sistema operativo compara el UID del proceso que intenta acceder al archivo contra este UID del inodo para determinar qué permisos le corresponden.',
-        command: 'chown ubuntu:ubuntu documento.dat',
-      },
-      {
-        id: 'links',
-        name: 'Enlaces duros',
-        techField: 'st_nlink (i_links_count)',
-        value: `${metadata.links_count} enlace${metadata.links_count === 1 ? '' : 's'}`,
-        summary: 'Cantidad de nombres que apuntan a este inodo',
-        explanation:
-          'Un inodo puede tener múltiples nombres en diferentes carpetas sin duplicar los datos en disco (enlaces duros). Este contador indica cuántos nombres apuntan a este mismo inodo.',
-        kernelRole:
-          'El sistema de archivos solo libera físicamente los bloques de disco cuando este contador llega a 0 (es decir, cuando se borra el último enlace con el comando "rm").',
-        command: 'ln documento.dat respaldo.dat',
+          'Es el campo del inodo que consultan comandos como "du" y "stat" para informar cuánto espacio físico real ocupa este archivo en disco (a diferencia de "df", que lee los contadores globales del Superbloque).',
+        command: 'du -h documento.dat',
       },
       {
         id: 'mtime',
         name: 'Última modificación (mtime)',
-        techField: 'st_mtime (i_mtime)',
+        techField: 'st_mtime (Modificación de contenido)',
         value: metadata.mtime,
-        summary: 'Instante en que se modificó el contenido',
+        summary: 'Instante en que se modificaron los datos del archivo',
         explanation:
-          'Fecha y hora exacta de la última vez que se escribieron o modificaron datos dentro del archivo.',
+          'Fecha y hora de la última vez que se escribieron o truncaron datos dentro del contenido del archivo.',
         kernelRole:
-          'Es la fecha principal mostrada por comandos como "ls -l". Herramientas de desarrollo como compiladores y administradores de paquetes la usan para saber si un archivo cambió.',
+          'Es la marca de tiempo que muestra por defecto "ls -l". Compiladores y sistemas de backup la usan para detectar si el contenido del archivo fue alterado.',
         command: 'ls -l documento.dat',
       },
       {
         id: 'atime',
         name: 'Último acceso (atime)',
-        techField: 'st_atime (i_atime)',
+        techField: 'st_atime (Acceso de lectura)',
         value: metadata.atime,
-        summary: 'Instante en que se leyó el archivo por última vez',
+        summary: 'Instante en que se leyó el contenido por última vez',
         explanation:
-          'Fecha y hora en que un programa o usuario leyó el contenido del archivo sin alterarlo.',
+          'Fecha y hora de la última operación de lectura (read) sobre los bloques de datos del archivo.',
         kernelRole:
-          'Permite a herramientas de administración y limpieza identificar qué archivos no han sido consultados recientemente.',
+          'Permite al sistema operativo y herramientas de administración saber cuándo fue consultado un archivo por última vez.',
         command: 'stat -c %x documento.dat',
       },
       {
         id: 'ctime',
         name: 'Cambio de inodo (ctime)',
-        techField: 'st_ctime (i_ctime)',
+        techField: 'st_ctime (Cambio de metadatos)',
         value: metadata.ctime,
-        summary: 'Instante en que cambiaron los metadatos',
+        summary: 'Instante en que cambiaron los atributos del propio inodo',
         explanation:
-          'Fecha y hora del último cambio en las propiedades del propio inodo (como permisos con chmod, dueño con chown o renombrado).',
+          'Fecha y hora del último cambio en los metadatos almacenados en el inodo: permisos (chmod), propietario (chown), contador de enlaces duros (ln/rm) o tamaño/bloques al escribir.',
         kernelRole:
-          'A diferencia de mtime, el usuario no puede cambiar ctime manualmente; el kernel de Linux siempre lo actualiza automáticamente ante cualquier cambio de estado.',
+          'El kernel lo actualiza automáticamente cada vez que se modifica cualquier campo de la estructura del inodo.',
         command: 'stat -c %z documento.dat',
-      },
-      {
-        id: 'blocks',
-        name: 'Sectores ocupados en disco',
-        techField: 'st_blocks (i_blocks_lo)',
-        value: `${fmt(metadata.blocks_sectors)} sectores (${fmt(totalBlocks)} bloques de 4 KB: datos + índices)`,
-        summary: 'Espacio físico asignado en el almacenamiento',
-        explanation:
-          'Cantidad real de espacio físico que el archivo ocupa en el disco, medida en sectores de 512 bytes. Incluye los bloques de índices, por eso crece un poco más que el tamaño del archivo.',
-        kernelRole:
-          'El sistema operativo utiliza este contador para calcular el espacio libre y ocupado en la partición (comando "df").',
-        command: 'du -h documento.dat',
-      },
-      {
-        id: 'flags',
-        name: 'Banderas de Ext4',
-        techField: 'i_flags',
-        value: metadata.ext4_flags,
-        summary: 'Opciones internas del sistema de archivos Ext4',
-        explanation:
-          'Banderas especiales que definen cómo almacena Ext4 este inodo. Este inodo no tiene EXT4_EXTENTS_FL, por lo que sus bloques se mapean con punteros directos e indirectos (el esquema clásico de ext2/ext3).',
-        kernelRole:
-          'Le indica al controlador del sistema de archivos en el kernel cómo debe estructurar e indexar los bloques físicos del archivo.',
-        command: 'lsattr documento.dat',
-      },
-      {
-        id: 'generation',
-        name: 'Generación del inodo',
-        techField: 'i_generation',
-        value: metadata.generation,
-        summary: 'Versión única de la ranura del inodo',
-        explanation:
-          'Un identificador de versión que cambia cada vez que el inodo es reutilizado tras ser eliminado un archivo anterior.',
-        kernelRole:
-          'Evita confusiones en sistemas de archivos en red como NFS, asegurando que ningún cliente use identificadores obsoletos de archivos eliminados.',
-        command: 'debugfs -R "stat documento.dat" /dev/sda1',
       },
     ];
   }, [metadata, totalBlocks]);
@@ -735,13 +722,13 @@ export function InodesPage() {
                   {/* Paso 1: Ranura en Inodo */}
                   <div className="res-step-card step-card-inode">
                     <div className="step-card-header">
-                      <span className="step-badge">Paso 1 · Inodo</span>
+                      <span className="step-badge">Paso 1 · Inodo (en RAM)</span>
                       <span className="step-phys font-mono">Ranura i_block[{resolution.slot}]</span>
                     </div>
                     <div className="step-card-desc">
                       {resolution.route === 'direct'
-                        ? 'Direccionamiento directo: apunta directamente al bloque físico'
-                        : `Apunta a la tabla de índices raíz (${BRANCH_NAME[resolution.route]})`}
+                        ? 'Inodo en memoria tras open() (0 lecturas extra): apunta directo al bloque físico'
+                        : `Inodo en memoria tras open() (0 lecturas extra): apunta a la tabla de índices raíz (${BRANCH_NAME[resolution.route]})`}
                     </div>
                   </div>
 

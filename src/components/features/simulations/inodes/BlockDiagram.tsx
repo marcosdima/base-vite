@@ -100,14 +100,23 @@ export function BlockDiagram({
   const tripleInfo = useMemo(() => {
     if (!hasTriple) return null;
     const l1Node = map.node({ branch: 'triple', path: [] });
+    const l1Count = Math.min(
+      PTRS_PER_BLOCK,
+      Math.ceil((dataBlocks - BRANCH_FIRST_LOGICAL.triple) / PTRS_PER_BLOCK ** 2),
+    );
     const activeL1 = resolution?.route === 'triple' ? resolution.path[0]! : 0;
     const activeL2 = resolution?.route === 'triple' ? resolution.path[1]! : 0;
     const activeL3 = resolution?.route === 'triple' ? resolution.path[2]! : null;
 
     const l2Node = map.node({ branch: 'triple', path: [activeL1] });
+    const l2BaseLogical = BRANCH_FIRST_LOGICAL.triple + activeL1 * PTRS_PER_BLOCK ** 2;
+    const l2Count = Math.min(
+      PTRS_PER_BLOCK,
+      Math.max(0, Math.ceil((dataBlocks - l2BaseLogical) / PTRS_PER_BLOCK)),
+    );
+
     const l3Node = map.node({ branch: 'triple', path: [activeL1, activeL2] });
-    const l3BaseLogical =
-      BRANCH_FIRST_LOGICAL.triple + activeL1 * PTRS_PER_BLOCK ** 2 + activeL2 * PTRS_PER_BLOCK;
+    const l3BaseLogical = l2BaseLogical + activeL2 * PTRS_PER_BLOCK;
     const l3TotalAvailable = Math.max(0, dataBlocks - l3BaseLogical);
     const l3Count = Math.min(PTRS_PER_BLOCK, l3TotalAvailable);
 
@@ -115,7 +124,17 @@ export function BlockDiagram({
       map.dataPhysical(l3BaseLogical + i),
     );
 
-    return { l1Node, l2Node, l3Node, l3Entries, activeL1, activeL2, l3BaseLogical };
+    return {
+      l1Node,
+      l1Count,
+      l2Node,
+      l2Count,
+      l3Node,
+      l3Entries,
+      activeL1,
+      activeL2,
+      l3BaseLogical,
+    };
   }, [hasTriple, dataBlocks, resolution, map]);
 
   return (
@@ -242,7 +261,7 @@ export function BlockDiagram({
                 <div className="flow-chain-container">
                   {/* Nodo Inodo */}
                   <div className="diagram-card block-card-inode">
-                    <div className="card-badge-header">INODO</div>
+                    <div className="card-badge-header">INODO (EN RAM)</div>
                     <div className="card-body-mono">
                       <span className="mono-label">Puntero:</span>
                       <strong className="mono-val text-cyan">i_block[{resolution.slot}]</strong>
@@ -265,10 +284,10 @@ export function BlockDiagram({
                       <div className="diagram-card block-card-index">
                         <div className="card-badge-header badge-index">
                           {hop.level === 'N1'
-                            ? 'ÍNDICE NIVEL 1'
+                            ? 'ÍNDICE NIVEL 1 (N1)'
                             : hop.level === 'N2'
-                              ? 'ÍNDICE NIVEL 2'
-                              : 'ÍNDICE NIVEL 3'}
+                              ? 'ÍNDICE NIVEL 2 (N2)'
+                              : 'ÍNDICE NIVEL 3 (N3)'}
                         </div>
                         <div className="card-phys-address font-mono">{fmtHex(hop.physical)}</div>
                         <div className="card-entry-target">
@@ -580,10 +599,10 @@ export function BlockDiagram({
                     <LuArrowRight className="connector-bundle-icon" />
                   </div>
 
-                  {/* Nivel 1: Bloque de Índices L1 */}
+                  {/* Nivel 1: Bloque de Índices N1 */}
                   <div className="diagram-index-block-card">
                     <div className="index-card-header badge-double">
-                      <div className="index-type-tag">ÍNDICE L1 (Doble)</div>
+                      <div className="index-type-tag">ÍNDICE N1 (Doble)</div>
                       <div className="index-phys font-mono">
                         {fmtHex(doubleInfo.l1Node.physical)}
                       </div>
@@ -608,11 +627,11 @@ export function BlockDiagram({
                     <LuArrowRight className="connector-bundle-icon" />
                   </div>
 
-                  {/* Nivel 2: Bloque de Índices L2 */}
+                  {/* Nivel 2: Bloque de Índices N2 */}
                   <div className="diagram-index-block-card">
                     <div className="index-card-header badge-double">
                       <div className="index-type-tag">
-                        ÍNDICE L2 (Subtabla [{doubleInfo.activeL1}])
+                        ÍNDICE N2 (Subtabla [{doubleInfo.activeL1}])
                       </div>
                       <div className="index-phys font-mono">
                         {fmtHex(doubleInfo.l2Node.physical)}
@@ -689,7 +708,7 @@ export function BlockDiagram({
                           <div className="card-phys-address font-mono">
                             {fmtHex(entry.physical)}
                           </div>
-                          <div className="card-data-info">3 lecturas (L1 + L2 + Datos)</div>
+                          <div className="card-data-info">3 lecturas (N1 + N2 + Datos)</div>
                         </div>
                       );
                     })}
@@ -736,7 +755,7 @@ export function BlockDiagram({
                   {/* Nivel 1 */}
                   <div className="diagram-index-block-card">
                     <div className="index-card-header badge-triple">
-                      <div className="index-type-tag">ÍNDICE L1 (Triple)</div>
+                      <div className="index-type-tag">ÍNDICE N1 (Triple)</div>
                       <div className="index-phys font-mono">
                         {fmtHex(tripleInfo.l1Node.physical)}
                       </div>
@@ -749,6 +768,11 @@ export function BlockDiagram({
                           {fmtHex(tripleInfo.l2Node.physical)}
                         </span>
                       </div>
+                      {tripleInfo.l1Count > 1 && (
+                        <div className="index-gap-row font-mono">
+                          ··· {fmt(tripleInfo.l1Count - 1)} subtablas N2 más asignadas ···
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -759,7 +783,9 @@ export function BlockDiagram({
                   {/* Nivel 2 */}
                   <div className="diagram-index-block-card">
                     <div className="index-card-header badge-triple">
-                      <div className="index-type-tag">ÍNDICE L2</div>
+                      <div className="index-type-tag">
+                        ÍNDICE N2 (Subtabla [{tripleInfo.activeL1}])
+                      </div>
                       <div className="index-phys font-mono">
                         {fmtHex(tripleInfo.l2Node.physical)}
                       </div>
@@ -772,6 +798,11 @@ export function BlockDiagram({
                           {fmtHex(tripleInfo.l3Node.physical)}
                         </span>
                       </div>
+                      {tripleInfo.l2Count > 1 && (
+                        <div className="index-gap-row font-mono">
+                          ··· {fmt(tripleInfo.l2Count - 1)} subtablas N3 más asignadas ···
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -782,7 +813,9 @@ export function BlockDiagram({
                   {/* Nivel 3 */}
                   <div className="diagram-index-block-card">
                     <div className="index-card-header badge-triple">
-                      <div className="index-type-tag">ÍNDICE L3</div>
+                      <div className="index-type-tag">
+                        ÍNDICE N3 (Subtabla [{tripleInfo.activeL2}])
+                      </div>
                       <div className="index-phys font-mono">
                         {fmtHex(tripleInfo.l3Node.physical)}
                       </div>
@@ -858,7 +891,7 @@ export function BlockDiagram({
                           <div className="card-phys-address font-mono">
                             {fmtHex(entry.physical)}
                           </div>
-                          <div className="card-data-info">4 lecturas (L1 + L2 + L3 + Datos)</div>
+                          <div className="card-data-info">4 lecturas (N1 + N2 + N3 + Datos)</div>
                         </div>
                       );
                     })}
