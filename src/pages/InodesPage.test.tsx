@@ -102,24 +102,25 @@ describe('InodesPage', () => {
     expect(screen.getByRole('button', { name: /Punteros a Bloques/i })).toHaveClass('active');
     expect(document.getElementById('ptr-direct-0')).toBeInTheDocument();
 
-    // Switch to friendly metadata view
-    const metaSwitchBtn = screen.getByRole('button', { name: /Metadatos Ext4/i });
+    // Switch to friendly metadata view (FCB)
+    const metaSwitchBtn = screen.getByRole('button', { name: /Metadatos \(FCB\)/i });
     fireEvent.click(metaSwitchBtn);
 
     expect(metaSwitchBtn).toHaveClass('active');
-    expect(screen.getByText(/Número de inodo \(sin nombre\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/Permisos de acceso/i)).toBeInTheDocument();
-    expect(screen.getByText(/Tamaño del archivo/i)).toBeInTheDocument();
+    expect(screen.getByText(/Identidad FCB y Directorio/i)).toBeInTheDocument();
+    expect(screen.getByText(/Permisos de acceso y ACL/i)).toBeInTheDocument();
     expect(screen.getByText(/Propietario y grupo/i)).toBeInTheDocument();
-    expect(screen.getByText(/Sectores ocupados en disco/i)).toBeInTheDocument();
+    expect(screen.getByText(/Timestamps \(3\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Tamaño lógico del archivo/i)).toBeInTheDocument();
+    expect(screen.getByText(/Bloques asignados en disco \(4 KB\)/i)).toBeInTheDocument();
 
     // Click on a metadata field to open the explanation modal
-    const permItem = screen.getByText(/Permisos de acceso/i);
+    const permItem = screen.getByText(/Permisos de acceso y ACL/i);
     fireEvent.click(permItem);
 
     // Modal dialog is opened explaining the field simply
     expect(screen.getByText(/¿Qué es este campo en un inodo\?/i)).toBeInTheDocument();
-    expect(screen.getByText(/st_mode \(i_mode\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/mode \(Permisos \/ ACL · st_mode\)/i)).toBeInTheDocument();
     expect(screen.getByText(/chmod 644 documento\.dat/i)).toBeInTheDocument();
 
     // Close the explanation modal via Done button
@@ -128,7 +129,7 @@ describe('InodesPage', () => {
     expect(screen.queryByText(/¿Qué es este campo en un inodo\?/i)).not.toBeInTheDocument();
 
     // Open again and test closing via Escape key
-    fireEvent.click(screen.getByText(/Permisos de acceso/i));
+    fireEvent.click(screen.getByText(/Permisos de acceso y ACL/i));
     expect(screen.getByText(/¿Qué es este campo en un inodo\?/i)).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByText(/¿Qué es este campo en un inodo\?/i)).not.toBeInTheDocument();
@@ -157,7 +158,7 @@ describe('InodesPage', () => {
 
     // Logical block 2000 is in double indirect branch
     expect(screen.getAllByText(/Ind\. Doble/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/3 lecturas a disco/i)).toBeInTheDocument();
+    expect(screen.getByText(/Hasta 3 lecturas a disco \(sin caché\)/i)).toBeInTheDocument();
 
     // Check resolution formula
     expect(screen.getByText(/Fórmula de direccionamiento:/i)).toBeInTheDocument();

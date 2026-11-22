@@ -36,7 +36,6 @@ const BASE_INODE_METADATA = {
   mode_octal: '0100644 (permisos 0644)',
   mode_str: '-rw-r--r--',
   user: 'ubuntu:ubuntu (UID 1000 / GID 1000)',
-  links_count: 1,
   atime: '2026-11-10 12:45:02 UTC',
   mtime: '2026-11-10 12:48:30 UTC',
   ctime: '2026-11-10 12:48:30 UTC',
@@ -102,15 +101,15 @@ export function InodesPage() {
 
   const sizeBytes = dataBlocks * BLOCK_SIZE;
   const totalBlocks = useMemo(() => map.totalBlocks(dataBlocks), [map, dataBlocks]);
+  const indexBlocks = useMemo(() => map.indexBlocks(dataBlocks), [map, dataBlocks]);
 
   const metadata = useMemo(() => {
     return {
       ...BASE_INODE_METADATA,
       size_bytes: sizeBytes,
       size_formatted: formatBytes(sizeBytes),
-      blocks_sectors: totalBlocks * (BLOCK_SIZE / 512),
     };
-  }, [sizeBytes, totalBlocks]);
+  }, [sizeBytes]);
 
   const resolution = useMemo(
     () =>
@@ -190,119 +189,82 @@ export function InodesPage() {
     }
   };
 
-  // Friendly metadata items aligned with Silberschatz (FCB / UNIX Inode model)
+  // Metadata items aligned with Silberschatz Cap. 11 (FCB & UNIX combined-scheme inode diagram)
   const metaItems: InodeMetaItem[] = useMemo(() => {
     return [
       {
-        id: 'inode_num',
-        name: 'Número de inodo (sin nombre)',
-        techField: 'st_ino (Identificador del FCB)',
-        value: `#${metadata.inode_number} (El nombre vive en el directorio)`,
-        summary: 'Identidad real del archivo; el inodo NO guarda el nombre',
+        id: 'fcb_dir',
+        name: 'Identidad FCB y Directorio',
+        techField: 'FCB · Directorio ➜ Tablas en memoria',
+        value: `Inodo #${metadata.inode_number} (El nombre vive en el directorio)`,
+        summary: 'El directorio asocia el nombre al FCB/inodo; el nombre no se guarda aquí',
         explanation:
-          'En el modelo de UNIX/Linux (Silberschatz), el inodo es el File Control Block (FCB) y se identifica únicamente por un número entero. El nombre "documento.dat" NO se almacena dentro del inodo, sino en una entrada del directorio que asocia (nombre ➜ número de inodo).',
+          'El inodo es el Bloque de Control de Archivo (FCB) de UNIX. El nombre "documento.dat" NO se guarda dentro del inodo, sino en la estructura del directorio (implementada como lista lineal o tabla hash) que vincula cada nombre con su FCB y apuntador a bloques.',
         kernelRole:
-          'Al abrir un archivo por su ruta, el kernel recorre las entradas de directorio para traducir el nombre al número de inodo y luego busca ese número en la tabla de inodos.',
+          'Al abrir el archivo con open(), el SO busca el nombre en el directorio, carga este FCB/inodo en la tabla global de archivos abiertos en memoria (system-wide open-file table) y agrega una referencia desde la tabla de archivos abiertos por proceso (per-process open-file table).',
         command: 'ls -i documento.dat',
       },
       {
         id: 'mode',
-        name: 'Permisos de acceso y tipo',
-        techField: 'st_mode (i_mode)',
+        name: 'Permisos de acceso y ACL',
+        techField: 'mode (Permisos / ACL · st_mode)',
         value: `${metadata.mode_str} (${metadata.mode_octal})`,
-        summary: 'Tipo de archivo y permisos rwx para dueño, grupo y otros',
+        summary: 'Tipo de archivo, permisos rwx y Listas de Control de Acceso (ACL)',
         explanation:
-          'Almacena en un campo de 16 bits tanto el tipo de archivo (0100000 = archivo regular "-", directorio "d", enlace simbólico "l") como los permisos de lectura (r), escritura (w) y ejecución (x) para dueño, grupo y resto de usuarios.',
+          'En el diagrama del inodo UNIX corresponde al campo mode: codifica el tipo de archivo (regular "-", directorio "d", enlace simbólico "l") y los permisos de lectura (r), escritura (w) y ejecución (x) para dueño, grupo y otros. En el modelo FCB de Silberschatz se complementa con Listas de Control de Acceso (ACL).',
         kernelRole:
-          'Cada vez que un proceso intenta abrir el archivo mediante open(), el kernel verifica estos bits contra el usuario del proceso para autorizar o denegar la operación.',
+          'Cada vez que un proceso intenta abrir el archivo mediante open(), el sistema operativo verifica estos permisos y las ACL asociadas contra la identidad del proceso para autorizar o denegar el acceso.',
         command: 'chmod 644 documento.dat',
       },
       {
-        id: 'owner',
+        id: 'owners',
         name: 'Propietario y grupo',
-        techField: 'st_uid / st_gid (UID / GID)',
+        techField: 'owners (2) · UID / GID',
         value: `${metadata.user}`,
-        summary: 'Identificadores del usuario y grupo dueños del archivo',
+        summary: 'Los 2 identificadores de propiedad del inodo UNIX (dueño y grupo)',
         explanation:
-          'El inodo guarda los identificadores numéricos del usuario propietario (UID) y del grupo propietario (GID). En sistemas como Ubuntu, el primer usuario estándar suele tener UID 1000 y GID 1000.',
+          'En el esquema combinado de UNIX corresponde a owners (2): almacena los identificadores numéricos del usuario propietario (UID) y del grupo propietario (GID) utilizados junto con los permisos y ACL.',
         kernelRole:
-          'El sistema operativo compara el UID y GID del proceso que solicita acceso contra estos campos del inodo para saber si debe aplicarle los permisos de dueño, de grupo o de otros.',
+          'El sistema operativo compara el UID y GID del proceso solicitante contra estos dos campos del FCB para determinar qué permisos le corresponden.',
         command: 'chown ubuntu:ubuntu documento.dat',
       },
       {
-        id: 'links',
-        name: 'Enlaces duros (contador)',
-        techField: 'st_nlink (Contador de referencias)',
-        value: `${metadata.links_count} enlace${metadata.links_count === 1 ? '' : 's'}`,
-        summary: 'Cantidad de entradas de directorio que apuntan a este inodo',
-        explanation:
-          'Como el nombre vive en el directorio y no en el inodo, múltiples entradas en iguales o distintas carpetas pueden apuntar al mismo número de inodo (enlaces duros) compartiendo los mismos bloques de datos.',
+        id: 'timestamps',
+        name: 'Timestamps (3)',
+        techField: 'timestamps (3) · Creación/Cambio, Acceso, Escritura',
+        value: '3 marcas de tiempo (acceso · escritura · cambio)',
+        summary: 'Fechas de creación/cambio, acceso y escritura registradas en el FCB',
+        explanation: `En el FCB genérico de Silberschatz se registran 3 marcas de tiempo: creación, acceso y escritura (create, access, write). En el SO de referencia (Linux/Ubuntu) se implementan como: último acceso de lectura (atime: ${metadata.atime}), última escritura de contenido (mtime: ${metadata.mtime}) y último cambio de metadatos del inodo (ctime: ${metadata.ctime}).`,
         kernelRole:
-          'Borrar un archivo con "rm" (unlink) solo resta 1 a este contador. El kernel recién libera el inodo y sus bloques de disco cuando el contador llega a 0 Y ningún proceso tiene el archivo abierto en memoria.',
-        command: 'ln documento.dat respaldo.dat',
+          'El sistema operativo actualiza automáticamente estas marcas al leer, escribir o modificar atributos del archivo, permitiendo auditar su uso y controlar cambios.',
+        command: 'stat documento.dat',
       },
       {
         id: 'size',
-        name: 'Tamaño del archivo',
-        techField: 'st_size (i_size)',
+        name: 'Tamaño lógico del archivo',
+        techField: 'size · Longitud en bytes',
         value: `${metadata.size_bytes.toLocaleString('es-AR')} bytes (${metadata.size_formatted})`,
         summary: 'Longitud lógica en bytes del contenido del archivo',
         explanation:
-          'Es la cantidad exacta de bytes de datos que contiene el archivo. Un archivo recién creado empieza con 0 B (punteros en NULL) y su tamaño lógico crece a medida que se escriben bytes.',
+          'Cantidad exacta de bytes de datos que contiene el archivo. Un archivo recién creado empieza con 0 B (los 15 punteros en NULL) y su tamaño lógico crece conforme se escriben bytes.',
         kernelRole:
-          'El kernel utiliza este valor para determinar dónde termina el archivo (EOF) dentro del último bloque de datos asignado.',
+          'Permite al sistema operativo determinar dónde terminan los datos válidos dentro del último bloque de 4 KB asignado.',
         command: 'ls -lh documento.dat',
       },
       {
         id: 'blocks',
-        name: 'Sectores ocupados en disco',
-        techField: 'st_blocks (Bloques físicos asignados)',
-        value: `${fmt(metadata.blocks_sectors)} sectores de 512 B (${fmt(totalBlocks)} bloques de 4 KB: datos + índices)`,
-        summary: 'Espacio físico real reservado en el almacenamiento',
+        name: 'Bloques asignados en disco (4 KB)',
+        techField: 'block count · Datos + Índices',
+        value: `${fmt(totalBlocks)} bloques de 4 KB (${fmt(dataBlocks)} datos + ${fmt(indexBlocks)} índices)`,
+        summary: 'Asignación indexada sin fragmentación externa; suma bloques de datos e índices',
         explanation:
-          'El disco se asigna en bloques enteros de 4 KB (8 sectores de 512 B cada uno), lo que puede generar fragmentación interna. Además, este contador suma tanto los bloques de datos como los bloques de índices del árbol indirecto.',
+          'La asignación indexada reserva bloques de 4 KB dinámicamente SIN fragmentación externa. Puede existir fragmentación interna únicamente en el último bloque de datos si no se completa; los bloques de índices adicionales constituyen sobrecarga (overhead) estructural y no fragmentación.',
         kernelRole:
-          'Es el campo del inodo que consultan comandos como "du" y "stat" para informar cuánto espacio físico real ocupa este archivo en disco (a diferencia de "df", que lee los contadores globales del Superbloque).',
-        command: 'du -h documento.dat',
-      },
-      {
-        id: 'mtime',
-        name: 'Última modificación (mtime)',
-        techField: 'st_mtime (Modificación de contenido)',
-        value: metadata.mtime,
-        summary: 'Instante en que se modificaron los datos del archivo',
-        explanation:
-          'Fecha y hora de la última vez que se escribieron o truncaron datos dentro del contenido del archivo.',
-        kernelRole:
-          'Es la marca de tiempo que muestra por defecto "ls -l". Compiladores y sistemas de backup la usan para detectar si el contenido del archivo fue alterado.',
-        command: 'ls -l documento.dat',
-      },
-      {
-        id: 'atime',
-        name: 'Último acceso (atime)',
-        techField: 'st_atime (Acceso de lectura)',
-        value: metadata.atime,
-        summary: 'Instante en que se leyó el contenido por última vez',
-        explanation:
-          'Fecha y hora de la última operación de lectura (read) sobre los bloques de datos del archivo.',
-        kernelRole:
-          'Permite al sistema operativo y herramientas de administración saber cuándo fue consultado un archivo por última vez.',
-        command: 'stat -c %x documento.dat',
-      },
-      {
-        id: 'ctime',
-        name: 'Cambio de inodo (ctime)',
-        techField: 'st_ctime (Cambio de metadatos)',
-        value: metadata.ctime,
-        summary: 'Instante en que cambiaron los atributos del propio inodo',
-        explanation:
-          'Fecha y hora del último cambio en los metadatos almacenados en el inodo: permisos (chmod), propietario (chown), contador de enlaces duros (ln/rm) o tamaño/bloques al escribir.',
-        kernelRole:
-          'El kernel lo actualiza automáticamente cada vez que se modifica cualquier campo de la estructura del inodo.',
-        command: 'stat -c %z documento.dat',
+          'Al asignar o liberar bloques, el sistema operativo actualiza el mapa/vector de bits (o la lista libre) coordinando las copias en memoria y disco. Ante fallos, el chequeo de consistencia compara la estructura del directorio contra los bloques físicos en disco.',
+        command: 'ls -sh documento.dat',
       },
     ];
-  }, [metadata, totalBlocks]);
+  }, [metadata, totalBlocks, dataBlocks, indexBlocks]);
 
   return (
     <div className="inode-simulation-fullscreen">
@@ -347,7 +309,7 @@ export function InodesPage() {
                 className={`btn-inode-switch ${viewMode === 'metadata' ? 'active' : ''}`}
                 onClick={() => setViewMode('metadata')}
               >
-                <LuFileText /> Metadatos Ext4
+                <LuFileText /> Metadatos (FCB)
               </button>
             </div>
 
@@ -701,7 +663,8 @@ export function InodesPage() {
                 <div className="resolution-metric-row">
                   <span className="res-lbl">{calcDetails?.title}</span>
                   <span className="res-badge-reads">
-                    {resolution.diskReads} lectura{resolution.diskReads === 1 ? '' : 's'} a disco
+                    Hasta {resolution.diskReads} lectura{resolution.diskReads === 1 ? '' : 's'} a
+                    disco (sin caché)
                   </span>
                 </div>
 
@@ -722,13 +685,13 @@ export function InodesPage() {
                   {/* Paso 1: Ranura en Inodo */}
                   <div className="res-step-card step-card-inode">
                     <div className="step-card-header">
-                      <span className="step-badge">Paso 1 · Inodo (en RAM)</span>
+                      <span className="step-badge">Paso 1 · Inodo en RAM (Tabla abierta)</span>
                       <span className="step-phys font-mono">Ranura i_block[{resolution.slot}]</span>
                     </div>
                     <div className="step-card-desc">
                       {resolution.route === 'direct'
-                        ? 'Inodo en memoria tras open() (0 lecturas extra): apunta directo al bloque físico'
-                        : `Inodo en memoria tras open() (0 lecturas extra): apunta a la tabla de índices raíz (${BRANCH_NAME[resolution.route]})`}
+                        ? 'FCB cargado en memoria tras open(): apunta directo al bloque físico (en la práctica, bloques frecuentes residen en buffer/page cache)'
+                        : `FCB cargado en memoria tras open(): apunta a la tabla raíz (${BRANCH_NAME[resolution.route]}). En la práctica, los bloques de índice suelen permanecer en buffer/page cache`}
                     </div>
                   </div>
 

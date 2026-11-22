@@ -254,7 +254,8 @@ export function BlockDiagram({
                     </h4>
                   </div>
                   <span className="badge-hops-count">
-                    {resolution.diskReads} lectura{resolution.diskReads === 1 ? '' : 's'} a disco
+                    Hasta {resolution.diskReads} lectura{resolution.diskReads === 1 ? '' : 's'} a
+                    disco (sin caché)
                   </span>
                 </div>
 
@@ -431,7 +432,9 @@ export function BlockDiagram({
                             </span>
                           </div>
                           <div className="card-phys-address font-mono">{fmtHex(item.physical)}</div>
-                          <div className="card-data-info">1 lectura a disco · 4 KB asignados</div>
+                          <div className="card-data-info">
+                            Hasta 1 lectura a disco (sin caché) · 4 KB
+                          </div>
                         </div>
                       );
                     })}
@@ -555,7 +558,9 @@ export function BlockDiagram({
                           <div className="card-phys-address font-mono">
                             {fmtHex(entry.physical)}
                           </div>
-                          <div className="card-data-info">2 lecturas (Índice + Datos)</div>
+                          <div className="card-data-info">
+                            Hasta 2 lecturas (N1 + Datos · sin caché)
+                          </div>
                         </div>
                       );
                     })}
@@ -708,7 +713,9 @@ export function BlockDiagram({
                           <div className="card-phys-address font-mono">
                             {fmtHex(entry.physical)}
                           </div>
-                          <div className="card-data-info">3 lecturas (N1 + N2 + Datos)</div>
+                          <div className="card-data-info">
+                            Hasta 3 lecturas (N1 + N2 + Datos · sin caché)
+                          </div>
                         </div>
                       );
                     })}
@@ -891,7 +898,9 @@ export function BlockDiagram({
                           <div className="card-phys-address font-mono">
                             {fmtHex(entry.physical)}
                           </div>
-                          <div className="card-data-info">4 lecturas (N1 + N2 + N3 + Datos)</div>
+                          <div className="card-data-info">
+                            Hasta 4 lecturas (N1 + N2 + N3 + Datos · sin caché)
+                          </div>
                         </div>
                       );
                     })}
