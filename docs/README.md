@@ -7,7 +7,7 @@ Este directorio reúne el registro verificado de definiciones, fórmulas, estruc
 | Módulo | Archivo | Estado de alineación en el simulador |
 | :--- | :--- | :--- |
 | **Inodos y Sistemas de Archivos** | [inodes-validacion.md](./inodes-validacion.md) | **Alineado y completo** (metadatos FCB, tablas en RAM, esquema UNIX 4 KB y aclaraciones sobre caché / `DL/512`). |
-| **Procesos y Planificación de CPU** | [procesos-validacion.md](./procesos-validacion.md) | **Etapas 1 y 2 completadas** (5 estados + 6 transiciones, PCB canónico en celdas, Cambio de Contexto, Gráfica de Gantt y 5 métricas). Pendiente **Etapa 3** (Guía teórica con SRTF, Efecto Convoy 24/3/3, fórmula $S_{n+1}$, Hambruna/Envejecer y parámetros MLFQ). |
+| **Procesos y Planificación de CPU** | [procesos-validacion.md](./procesos-validacion.md) | **Alineado y completo (Etapas 1, 2 y 3)** (5 estados + 6 transiciones bilingües, PCB canónico en celdas, Cambio de Contexto, Gráfica de Gantt y 5 métricas, SRTF, Presets de Cátedra y Guía Teórica actualizada). |
 
 ## Criterio general del proyecto
 

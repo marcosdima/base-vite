@@ -109,4 +109,4 @@ Fuente verificada en 5 partes con NotebookLM sobre las diapositivas de la cáted
 
 - [x] **Etapa 1:** Estructura canónica de celdas del PCB (`CanonicalPcbCard.tsx`), arquitectura simulada (`pcbArchitecture.ts`), modal de Cambio de Contexto con 3 tareas del Despachador (`ContextSwitchModal.tsx`) y rótulos en español de los 5 estados.
 - [x] **Etapa 2:** Motor de cronograma y cálculo de métricas (`ganttMetrics.ts`) y panel visual de Gráfica de Gantt + tabla analítica (`GanttChartPanel.tsx`).
-- [ ] **Etapa 3 (pendiente):** Actualizar Guía Teórica (`ProcessesPage.tsx` modal de teoría) con el caso FCFS 24/3/3, SRTF, fórmula $S_{n+1} = w T_n + (1-w) S_n$, términos *Hambruna*/*Envejecer* y los 5 parámetros de MLFQ, además de evaluar soporte opcional de modo SRTF en el motor.
+- [x] **Etapa 3:** Soporte completo de **SRTF** apropiativo (`simulation.ts` + `demoScripts.ts`), selector de **Presets de Cátedra** (`Efecto Convoy 24/3/3`, `Sin Efecto Convoy 3/3/24`, `SJF 0,2,4,5`, `SRTF 0,2,4,5`), subtítulos canónicos en transiciones y Guía Teórica actualizada (`TheoryModal.tsx`) con fórmulas, terminología y fundamentos.

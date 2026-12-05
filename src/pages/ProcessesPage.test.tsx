@@ -192,4 +192,31 @@ describe('ProcessesPage', () => {
     expect(within(ganttPanel).getByText(/Reloj actual:/i)).toBeInTheDocument();
     expect(within(ganttPanel).getAllByText(/P1/i).length).toBeGreaterThanOrEqual(1);
   });
+
+  it('supports SRTF scheduler, Course Presets menu, and updated Theory modal tabs', () => {
+    render(<ProcessesPage />);
+
+    // Switch to SRTF chip
+    fireEvent.click(screen.getByRole('button', { name: 'SRTF' }));
+    expect(screen.getByText(/SRTF · Llegada en t=0/i)).toBeInTheDocument();
+
+    // Open Presets de Cátedra menu and load Efecto Convoy (24, 3, 3)
+    const presetsBtn = document.getElementById('btn-presets-menu')!;
+    fireEvent.click(presetsBtn);
+    const convoyOption = screen.getByRole('menuitem', { name: /Efecto Convoy \(24, 3, 3\)/i });
+    fireEvent.click(convoyOption);
+
+    // Preset jumps to completed state showing 17t average wait in Gantt
+    const ganttPanel = document.getElementById('gantt-panel')!;
+    expect(within(ganttPanel).getAllByText(/17t/i).length).toBeGreaterThanOrEqual(1);
+
+    // Open Theory modal and verify Fundamentos tab + formula
+    fireEvent.click(document.getElementById('btn-open-theory')!);
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Fundamentos y Criterios' }));
+    expect(within(dialog).getByText(/Los 3 Planificadores/i)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/Los 5 Criterios de Optimización Formales/i),
+    ).toBeInTheDocument();
+  });
 });

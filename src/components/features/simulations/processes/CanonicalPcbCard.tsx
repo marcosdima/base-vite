@@ -192,7 +192,7 @@ export const CanonicalPcbCard: React.FC<CanonicalPcbCardProps> = ({
 
             <div className="pcb-field">
               <span className="pcb-key">
-                {algorithm === 'SJF' ? 'Ráfaga estimada:' : 'Ráfaga total:'}
+                {algorithm === 'SJF' || algorithm === 'SRTF' ? 'Ráfaga estimada:' : 'Ráfaga total:'}
               </span>
               <span className="pcb-val-group">
                 {mode === 'manual' && pcb.state === 'NEW' && onUpdateField && (

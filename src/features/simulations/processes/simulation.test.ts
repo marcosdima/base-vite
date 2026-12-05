@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { ProcessLifecycleSimulation } from './simulation';
-import { SCRIPT_FCFS, SCRIPT_PRIORITY, SCRIPT_RR, SCRIPT_SJF } from './demoScripts';
+import {
+  COURSE_PRESETS,
+  SCRIPT_FCFS,
+  SCRIPT_PRIORITY,
+  SCRIPT_RR,
+  SCRIPT_SJF,
+  SCRIPT_SRTF,
+} from './demoScripts';
+import { computeProcessMetrics } from './ganttMetrics';
 
 describe('ProcessLifecycleSimulation', () => {
   it('CA1: initial state has no processes, running=null, algorithm="FCFS"', () => {
@@ -237,5 +245,48 @@ describe('ProcessLifecycleSimulation', () => {
     const allEventsPrio = SCRIPT_PRIORITY.flatMap((step) => step.events);
     simPrio.rebuild(allEventsPrio);
     expect(simPrio.terminated.length).toBe(3);
+
+    // Test SRTF
+    const simSrtf = new ProcessLifecycleSimulation();
+    const allEventsSrtf = SCRIPT_SRTF.flatMap((step) => step.events);
+    simSrtf.rebuild(allEventsSrtf);
+    expect(simSrtf.terminated.length).toBe(3);
+    expect(simSrtf.current_time).toBe(11);
+  });
+
+  it('preempts the running process under SRTF when a strictly shorter job enters READY', () => {
+    const sim = new ProcessLifecycleSimulation();
+    sim.rebuild([
+      { type: 'set_algorithm', payload: { algorithm: 'SRTF' } },
+      { type: 'create', pid: 1, burst_time: 7 },
+      { type: 'admit', pid: 1 },
+      { type: 'dispatch', pid: 1 },
+      { type: 'tick' },
+      { type: 'tick' }, // P1 has remaining_time = 5
+      { type: 'create', pid: 2, burst_time: 3 },
+      { type: 'admit', pid: 2 }, // 3 < 5 -> preempts P1 and dispatches P2
+    ]);
+
+    expect(sim.running).toBe(2);
+    expect(sim.pcbs[1]?.state).toBe('READY');
+    expect(sim.pcbs[1]?.remaining_time).toBe(5);
+    expect(sim.ready_queue).toEqual([1]);
+  });
+
+  it('computes exact textbook average waiting times for all COURSE_PRESETS', () => {
+    const expectedAvgWait: Record<string, number> = {
+      'convoy-fcfs': 17,
+      'optimal-fcfs': 3,
+      'sjf-catedra': 4,
+      'srtf-catedra': 3,
+    };
+
+    for (const preset of COURSE_PRESETS) {
+      const sim = new ProcessLifecycleSimulation();
+      sim.rebuild(preset.steps.flatMap((s) => s.events));
+      const { summary } = computeProcessMetrics(sim.getStateSnapshot());
+      expect(summary.completedCount).toBe(summary.totalCount);
+      expect(summary.averageWaitingTime).toBe(expectedAvgWait[preset.id]);
+    }
   });
 });

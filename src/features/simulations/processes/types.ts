@@ -1,6 +1,6 @@
 export type ProcessState = 'NEW' | 'READY' | 'RUNNING' | 'WAITING' | 'TERMINATED';
 
-export type SchedulingAlgorithm = 'FCFS' | 'RR' | 'SJF' | 'PRIORITY';
+export type SchedulingAlgorithm = 'FCFS' | 'RR' | 'SJF' | 'SRTF' | 'PRIORITY';
 
 export interface ProcessControlBlock {
   pid: number;
@@ -85,4 +85,13 @@ export interface DemoStep {
   transition?: string;
   tag: string;
   text: string;
+}
+
+export interface ProcessPreset {
+  id: string;
+  label: string;
+  badge: string;
+  algorithm: SchedulingAlgorithm;
+  description: string;
+  steps: DemoStep[];
 }

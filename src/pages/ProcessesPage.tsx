@@ -2,6 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import {
   LuArrowRightLeft,
   LuBookOpen,
+  LuBookmark,
+  LuChevronDown,
   LuCircleCheck,
   LuCirclePlay,
   LuClock,
@@ -24,22 +26,28 @@ import {
   LuTimer,
   LuTrash2,
   LuTriangleAlert,
-  LuX,
   LuZap,
 } from 'react-icons/lu';
 import { CanonicalPcbCard } from '../components/features/simulations/processes/CanonicalPcbCard';
 import { ContextSwitchModal } from '../components/features/simulations/processes/ContextSwitchModal';
 import { GanttChartPanel } from '../components/features/simulations/processes/GanttChartPanel';
 import {
+  TheoryModal,
+  type TheoryTab,
+} from '../components/features/simulations/processes/TheoryModal';
+import {
+  COURSE_PRESETS,
   SCRIPT_FCFS,
   SCRIPT_PRIORITY,
   SCRIPT_RR,
   SCRIPT_SJF,
+  SCRIPT_SRTF,
 } from '../features/simulations/processes/demoScripts';
 import { ProcessLifecycleSimulation } from '../features/simulations/processes/simulation';
 import type {
   ProcessControlBlock,
   ProcessEvent,
+  ProcessPreset,
   ProcessState,
   ProcessStateSnapshot,
   SchedulingAlgorithm,
@@ -88,20 +96,33 @@ const ARROW_SPECS: readonly ArrowSpec[] = [
   },
 ];
 
+const ARROW_CANONICAL_EN: Record<string, string> = {
+  Admitir: 'admitted',
+  Despachar: 'scheduler dispatch',
+  Interrumpir: 'interrupt',
+  Salir: 'exit',
+  'E/S o evento espera': 'I/O or event wait',
+  'E/S o evento fin': 'I/O or event completion',
+};
+
 export function ProcessesPage() {
   const [mode, setMode] = useState<'demo' | 'manual'>('demo');
   const [algorithm, setAlgorithm] = useState<SchedulingAlgorithm>('FCFS');
+  const [activePresetId, setActivePresetId] = useState<string | null>(null);
+  const [isPresetsOpen, setIsPresetsOpen] = useState<boolean>(false);
   const [selectedPid, setSelectedPid] = useState<number | null>(null);
   const [manualActiveTransition, setManualActiveTransition] = useState<string | null>(null);
 
   // Theory modal & Alert dialog
   const [isTheoryOpen, setIsTheoryOpen] = useState<boolean>(false);
   const [isContextSwitchOpen, setIsContextSwitchOpen] = useState<boolean>(false);
-  const [theoryTab, setTheoryTab] = useState<'fcfs' | 'rr' | 'sjf' | 'priority' | 'mlfq'>('fcfs');
+  const [theoryTab, setTheoryTab] = useState<TheoryTab>('fcfs');
   const [alertInfo, setAlertInfo] = useState<{ title: string; message: string } | null>(null);
 
   const openTheoryModal = () => {
-    setTheoryTab(algorithm.toLowerCase() as 'fcfs' | 'rr' | 'sjf' | 'priority');
+    const mappedTab: TheoryTab =
+      algorithm === 'SRTF' ? 'sjf' : (algorithm.toLowerCase() as TheoryTab);
+    setTheoryTab(mappedTab);
     setIsTheoryOpen(true);
   };
 
@@ -127,19 +148,25 @@ export function ProcessesPage() {
   const [arrows, setArrows] = useState<ArrowData[]>([]);
   const prevTokenRectsRef = useRef<Record<number, { rect: RectLike; state: ProcessState }>>({});
 
-  // Demo script resolution
+  // Demo script resolution (preset overrides default script when active)
   const currentScript = useMemo(() => {
+    if (activePresetId) {
+      const preset = COURSE_PRESETS.find((p) => p.id === activePresetId);
+      if (preset) return preset.steps;
+    }
     switch (algorithm) {
       case 'RR':
         return SCRIPT_RR;
       case 'SJF':
         return SCRIPT_SJF;
+      case 'SRTF':
+        return SCRIPT_SRTF;
       case 'PRIORITY':
         return SCRIPT_PRIORITY;
       default:
         return SCRIPT_FCFS;
     }
-  }, [algorithm]);
+  }, [algorithm, activePresetId]);
 
   const {
     stepIndex: demoStepIdx,
@@ -245,6 +272,10 @@ export function ProcessesPage() {
           setIsContextSwitchOpen(false);
           return;
         }
+        if (isPresetsOpen) {
+          setIsPresetsOpen(false);
+          return;
+        }
       }
 
       if (mode !== 'demo' || isTheoryOpen || isContextSwitchOpen || alertInfo) return;
@@ -270,7 +301,15 @@ export function ProcessesPage() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [mode, isTheoryOpen, isContextSwitchOpen, alertInfo, handleDemoPrev, handleDemoNext]);
+  }, [
+    mode,
+    isTheoryOpen,
+    isContextSwitchOpen,
+    isPresetsOpen,
+    alertInfo,
+    handleDemoPrev,
+    handleDemoNext,
+  ]);
 
   // Drag handler for floating PCB inspector
   const handlePcbDragStart = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -367,6 +406,8 @@ export function ProcessesPage() {
   const handleModeChange = (newMode: 'demo' | 'manual') => {
     setIsPlaying(false);
     setMode(newMode);
+    setActivePresetId(null);
+    setIsPresetsOpen(false);
     setSelectedPid(null);
     setManualActiveTransition(null);
   };
@@ -375,6 +416,8 @@ export function ProcessesPage() {
   const handleAlgoChange = (newAlgo: SchedulingAlgorithm) => {
     resetDemoPlayback(0);
     setAlgorithm(newAlgo);
+    setActivePresetId(null);
+    setIsPresetsOpen(false);
     setSelectedPid(null);
     setManualActiveTransition(null);
     if (mode === 'manual') {
@@ -390,6 +433,16 @@ export function ProcessesPage() {
         });
       }
     }
+  };
+
+  const handleSelectPreset = (preset: ProcessPreset) => {
+    setMode('demo');
+    setAlgorithm(preset.algorithm);
+    setActivePresetId(preset.id);
+    setIsPresetsOpen(false);
+    setSelectedPid(null);
+    setManualActiveTransition(null);
+    resetDemoPlayback(Math.max(0, preset.steps.length - 1));
   };
 
   const handleDemoReset = () => {
@@ -457,7 +510,7 @@ export function ProcessesPage() {
         },
       );
     } else {
-      const nextBurst = Math.min(20, Math.max(1, pcb.burst_time + delta));
+      const nextBurst = Math.min(30, Math.max(1, pcb.burst_time + delta));
       if (nextBurst === pcb.burst_time) return;
       applyManualEvent(
         { type: 'update_pcb', pid: selectedPid, burst_time: nextBurst },
@@ -773,6 +826,9 @@ export function ProcessesPage() {
               const pillH = 22;
               return (
                 <g key={`arrow-label-${i}`} className="arrow-label-group">
+                  {ARROW_CANONICAL_EN[arr.label] && (
+                    <title>{`${arr.label} (${ARROW_CANONICAL_EN[arr.label]})`}</title>
+                  )}
                   <rect
                     className={`arrow-label-bg ${isActive ? 'arrow-active' : ''}`}
                     x={arr.labelPos.x - pillW / 2}
@@ -911,9 +967,17 @@ export function ProcessesPage() {
                   type="button"
                   className={`btn-algo-chip ${algorithm === 'SJF' ? 'active' : ''}`}
                   onClick={() => handleAlgoChange('SJF')}
-                  title="Planificador Shortest Job First (Trabajo más corto primero)"
+                  title="Planificador Shortest Job First (No apropiativo)"
                 >
                   SJF
+                </button>
+                <button
+                  type="button"
+                  className={`btn-algo-chip ${algorithm === 'SRTF' ? 'active' : ''}`}
+                  onClick={() => handleAlgoChange('SRTF')}
+                  title="Shortest Remaining Time First (SJF Apropiativo)"
+                >
+                  SRTF
                 </button>
                 <button
                   type="button"
@@ -926,8 +990,41 @@ export function ProcessesPage() {
               </div>
             </div>
 
-            {/* Conmutador de Modo */}
+            {/* Conmutador de Modo + Presets de Cátedra */}
             <div className="process-mode-switch">
+              <div className="presets-dropdown-wrap">
+                <button
+                  type="button"
+                  id="btn-presets-menu"
+                  className={`btn-presets-menu ${isPresetsOpen || activePresetId ? 'is-open' : ''}`}
+                  onClick={() => setIsPresetsOpen((open) => !open)}
+                  aria-expanded={isPresetsOpen}
+                  title="Cargar ejemplos canónicos resueltos en la cátedra"
+                >
+                  <LuBookmark /> Presets de Cátedra <LuChevronDown />
+                </button>
+                {isPresetsOpen && (
+                  <div className="presets-popover" role="menu" aria-label="Presets de Cátedra">
+                    <div className="presets-popover-title">Ejercicios de la Cátedra (Gantt)</div>
+                    {COURSE_PRESETS.map((preset) => (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        role="menuitem"
+                        className={`preset-option-btn ${activePresetId === preset.id ? 'active' : ''}`}
+                        onClick={() => handleSelectPreset(preset)}
+                      >
+                        <div className="preset-option-top">
+                          <span className="preset-option-label">{preset.label}</span>
+                          <span className="preset-option-badge">{preset.badge}</span>
+                        </div>
+                        <span className="preset-option-desc">{preset.description}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               <button
                 type="button"
                 id="tab-demo"
@@ -1139,197 +1236,12 @@ export function ProcessesPage() {
       />
 
       {/* Modal: Guía Teórica de Políticas del Planificador */}
-      {isTheoryOpen && (
-        <div className="theory-modal-backdrop" id="theory-modal">
-          <button
-            type="button"
-            className="modal-backdrop-dismiss"
-            onClick={() => setIsTheoryOpen(false)}
-            aria-label="Cerrar modal"
-          />
-          <div
-            className="theory-modal-card"
-            role="dialog"
-            aria-labelledby="modal-title"
-            aria-modal="true"
-          >
-            <div className="theory-modal-header">
-              <div className="modal-title-group">
-                <LuBookOpen />
-                <h3 id="modal-title">Políticas del Planificador de Corto Plazo</h3>
-              </div>
-              <button
-                type="button"
-                className="btn-modal-close"
-                id="btn-close-modal"
-                aria-label="Cerrar ventana"
-                onClick={() => setIsTheoryOpen(false)}
-              >
-                <LuX />
-              </button>
-            </div>
-
-            <div className="theory-modal-tabs">
-              <button
-                type="button"
-                className={`btn-modal-tab ${theoryTab === 'fcfs' ? 'active' : ''}`}
-                onClick={() => setTheoryTab('fcfs')}
-              >
-                FCFS / FIFO
-              </button>
-              <button
-                type="button"
-                className={`btn-modal-tab ${theoryTab === 'rr' ? 'active' : ''}`}
-                onClick={() => setTheoryTab('rr')}
-              >
-                Round Robin
-              </button>
-              <button
-                type="button"
-                className={`btn-modal-tab ${theoryTab === 'sjf' ? 'active' : ''}`}
-                onClick={() => setTheoryTab('sjf')}
-              >
-                SJF / SRTF
-              </button>
-              <button
-                type="button"
-                className={`btn-modal-tab ${theoryTab === 'priority' ? 'active' : ''}`}
-                onClick={() => setTheoryTab('priority')}
-              >
-                Prioridades
-              </button>
-              <button
-                type="button"
-                className={`btn-modal-tab ${theoryTab === 'mlfq' ? 'active' : ''}`}
-                onClick={() => setTheoryTab('mlfq')}
-              >
-                Colas Multinivel
-              </button>
-            </div>
-
-            <div className="theory-modal-body">
-              {theoryTab === 'fcfs' && (
-                <div className="theory-tab-content active" id="tab-content-fcfs">
-                  <h4>First-Come, First-Served (FCFS / FIFO)</h4>
-                  <span className="algo-badge">No Preemptivo</span>
-                  <p>
-                    Los procesos se atienden estrictamente por orden de llegada a la cola de{' '}
-                    <code>READY</code>. Cuando un proceso obtiene la CPU, conserva el procesador
-                    hasta finalizar su ráfaga o solicitar una operación de Entrada/Salida.
-                  </p>
-                  <div className="theory-pros-cons">
-                    <div className="pro">
-                      <strong>Ventaja:</strong> Implementación sencilla mediante una cola FIFO sin
-                      sobrecarga de planificación.
-                    </div>
-                    <div className="con">
-                      <strong>Desventaja:</strong> Efecto Convoy: un proceso intensivo en CPU
-                      retrasa la ejecución de los procesos cortos encolados posteriormente,
-                      incrementando el tiempo medio de espera.
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {theoryTab === 'rr' && (
-                <div className="theory-tab-content active" id="tab-content-rr">
-                  <h4>Round Robin (Turno Rotatorio)</h4>
-                  <span className="algo-badge">Preemptivo por Temporizador</span>
-                  <p>
-                    Cada proceso recibe una fracción fija de tiempo de procesador denominada{' '}
-                    <strong>Quantum (q)</strong>. Al expirar el quantum, el temporizador del sistema
-                    genera una interrupción y el proceso es reubicado al final de la cola de{' '}
-                    <code>READY</code>.
-                  </p>
-                  <div className="theory-pros-cons">
-                    <div className="pro">
-                      <strong>Ventaja:</strong> Garantiza un tiempo de respuesta acotado para
-                      sistemas interactivos y de tiempo compartido, evitando la inanición
-                      (starvation).
-                    </div>
-                    <div className="con">
-                      <strong>Desventaja:</strong> Si el quantum es demasiado reducido, la
-                      sobrecarga por cambios de contexto (context switch) degrada el rendimiento; si
-                      es excesivamente amplio, su comportamiento converge a FCFS.
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {theoryTab === 'sjf' && (
-                <div className="theory-tab-content active" id="tab-content-sjf">
-                  <h4>Shortest Job First (SJF) / SRTF</h4>
-                  <span className="algo-badge">No Preemptivo (SJF) · Óptimo en espera</span>
-                  <p>
-                    Selecciona el proceso con la ráfaga de CPU estimada más corta (este simulador
-                    implementa la variante no preemptiva SJF). En su versión preemptiva (SRTF), si
-                    llega un proceso nuevo con menor tiempo restante que el que está corriendo, lo
-                    desaloja.
-                  </p>
-                  <div className="theory-pros-cons">
-                    <div className="pro">
-                      <strong>Ventaja:</strong> Es demostrablemente óptimo para minimizar el tiempo
-                      de espera promedio.
-                    </div>
-                    <div className="con">
-                      <strong>Desventaja:</strong> En la práctica es imposible conocer con exactitud
-                      la duración de la próxima ráfaga de CPU; se debe estimar mediante promedios
-                      exponenciales. Además, los procesos largos pueden sufrir inanición.
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {theoryTab === 'priority' && (
-                <div className="theory-tab-content active" id="tab-content-priority">
-                  <h4>Planificación por Prioridades</h4>
-                  <span className="algo-badge">No Preemptivo en este simulador</span>
-                  <p>
-                    A cada proceso se le asigna un valor numérico de prioridad. La CPU se asigna al
-                    proceso de mayor prioridad disponible en <code>READY</code> (en este simulador,
-                    1 es la máxima prioridad y 5 la mínima). En modo manual puedes ajustar la
-                    prioridad en vivo para observar el reordenamiento de la cola.
-                  </p>
-                  <div className="theory-pros-cons">
-                    <div className="pro">
-                      <strong>Ventaja:</strong> Permite priorizar tareas críticas del sistema
-                      operativo o procesos de tiempo real sobre tareas en segundo plano.
-                    </div>
-                    <div className="con">
-                      <strong>Desventaja:</strong> Inanición (Starvation): los procesos de baja
-                      prioridad pueden esperar indefinidamente si siguen llegando procesos
-                      prioritarios. Se soluciona con <em>envejecimiento (aging)</em>.
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {theoryTab === 'mlfq' && (
-                <div className="theory-tab-content active" id="tab-content-mlfq">
-                  <h4>Colas Multinivel con Retroalimentación (MLFQ)</h4>
-                  <span className="algo-badge">Híbrido Avanzado</span>
-                  <p>
-                    Divide la cola de listos en múltiples colas con distintas prioridades y
-                    cuantums. Un proceso que agota su quantum desciende de nivel de prioridad
-                    (penalización a procesos orientados a CPU), mientras que los procesos
-                    interactivos se mantienen en niveles altos.
-                  </p>
-                  <div className="theory-pros-cons">
-                    <div className="pro">
-                      <strong>Ventaja:</strong> Aprende dinámicamente el comportamiento del proceso
-                      sin necesidad de estimaciones a priori. Es la base de los planificadores de
-                      Linux y Windows.
-                    </div>
-                    <div className="con">
-                      <strong>Desventaja:</strong> Es el más complejo de configurar y calibrar.
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      <TheoryModal
+        isOpen={isTheoryOpen}
+        activeTab={theoryTab}
+        onSelectTab={setTheoryTab}
+        onClose={() => setIsTheoryOpen(false)}
+      />
 
       {/* Dialog Modal de Advertencias / Motivo de Rechazo del SO */}
       {alertInfo && (

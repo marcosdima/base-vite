@@ -1,4 +1,8 @@
-import type { DemoStep } from './types';
+import type { DemoStep, ProcessEvent, ProcessPreset } from './types';
+
+function repeatTicks(count: number): ProcessEvent[] {
+  return Array.from({ length: count }, () => ({ type: 'tick' as const }));
+}
 
 export const SCRIPT_FCFS: DemoStep[] = [
   {
@@ -268,5 +272,342 @@ export const SCRIPT_PRIORITY: DemoStep[] = [
     transition: 'Salir',
     tag: 'Prioridad · Finalizado',
     text: 'P1 completa sus 3 ticks de ejecución y pasa a TERMINATED. La secuencia bajo política por Prioridades ha concluido.',
+  },
+];
+
+export const SCRIPT_SRTF: DemoStep[] = [
+  {
+    events: [
+      { type: 'set_algorithm', payload: { algorithm: 'SRTF' } },
+      { type: 'create', pid: 1, burst_time: 6 },
+    ],
+    tag: 'SRTF · Llegada en t=0',
+    text: 'En t=0 llega P1 (ráfaga 6) bajo planificación apropiativa SRTF (Shortest-Remaining-Time-First).',
+  },
+  {
+    events: [{ type: 'admit', pid: 1 }],
+    transition: 'Admitir',
+    tag: 'SRTF · Admisión P1',
+    text: 'P1 ingresa a la cola READY esperando ser despachado a la CPU.',
+  },
+  {
+    events: [{ type: 'dispatch', pid: 1 }],
+    transition: 'Despachar',
+    tag: 'SRTF · Despacho P1',
+    text: 'El planificador asigna la CPU a P1, que comienza a ejecutar su ráfaga de 6 ticks.',
+  },
+  {
+    events: [...repeatTicks(2), { type: 'create', pid: 2, burst_time: 2 }],
+    tag: 'SRTF · Arribo de P2 en t=2',
+    text: 'P1 ejecuta 2 ticks (le restan 4 ticks) y en t=2 arriba P2 con una ráfaga menor de 2 ticks.',
+  },
+  {
+    events: [{ type: 'admit', pid: 2 }],
+    transition: 'Interrumpir',
+    tag: 'SRTF · Desalojo Apropiativo',
+    text: 'Como P2 (2 ticks) es menor que el tiempo restante de P1 (4 ticks), SRTF desaloja a P1 hacia READY y despacha a P2.',
+  },
+  {
+    events: [...repeatTicks(1), { type: 'create', pid: 3, burst_time: 3 }],
+    tag: 'SRTF · Arribo de P3 en t=3',
+    text: 'P2 ejecuta 1 tick (le resta 1 tick) y en t=3 arriba P3 con ráfaga de 3 ticks.',
+  },
+  {
+    events: [{ type: 'admit', pid: 3 }],
+    transition: 'Admitir',
+    tag: 'SRTF · Sin Desalojo',
+    text: 'P3 (3 ticks) NO supera al tiempo restante de P2 (1 tick), por lo que P2 continúa ejecutando y P3 espera en READY [P3(3), P1(4)].',
+  },
+  {
+    events: repeatTicks(1),
+    transition: 'Salir',
+    tag: 'SRTF · Salida P2',
+    text: 'P2 completa su tick restante en t=4 y transiciona a TERMINATED.',
+  },
+  {
+    events: [{ type: 'dispatch', pid: 3 }],
+    transition: 'Despachar',
+    tag: 'SRTF · Despacho P3',
+    text: 'Entre P3 (3 ticks) y P1 (4 ticks restantes), SRTF despacha a P3.',
+  },
+  {
+    events: repeatTicks(3),
+    transition: 'Salir',
+    tag: 'SRTF · Salida P3',
+    text: 'P3 completa sus 3 ticks en t=7 y pasa a TERMINATED.',
+  },
+  {
+    events: [{ type: 'dispatch', pid: 1 }],
+    transition: 'Despachar',
+    tag: 'SRTF · Reanudación P1',
+    text: 'P1 retoma la CPU en t=7 para ejecutar sus últimos 4 ticks restantes.',
+  },
+  {
+    events: repeatTicks(4),
+    transition: 'Salir',
+    tag: 'SRTF · Finalizado',
+    text: 'P1 concluye en t=11. Comparado con SJF no apropiativo, SRTF minimizó la espera de los procesos cortos recién llegados.',
+  },
+];
+
+/**
+ * Presets académicos verificados exactamente contra los ejemplos de examen de la cátedra.
+ */
+export const COURSE_PRESETS: ProcessPreset[] = [
+  {
+    id: 'convoy-fcfs',
+    label: 'Efecto Convoy (24, 3, 3)',
+    badge: 'FCFS · T̄e = 17t',
+    algorithm: 'FCFS',
+    description:
+      'Caso clásico de la diapositiva FCFS: P1=24, P2=3, P3=3 llegando en ese orden. P2 y P3 sufren espera detrás de P1.',
+    steps: [
+      {
+        events: [
+          { type: 'set_algorithm', payload: { algorithm: 'FCFS' } },
+          { type: 'create', pid: 1, burst_time: 24 },
+          { type: 'create', pid: 2, burst_time: 3 },
+          { type: 'create', pid: 3, burst_time: 3 },
+        ],
+        tag: 'Preset Cátedra · Efecto Convoy',
+        text: 'Se crean P1 (ráfaga 24), P2 (3) y P3 (3) en orden P1, P2, P3.',
+      },
+      {
+        events: [
+          { type: 'admit', pid: 1 },
+          { type: 'admit', pid: 2 },
+          { type: 'admit', pid: 3 },
+        ],
+        transition: 'Admitir',
+        tag: 'FCFS · Cola [P1, P2, P3]',
+        text: 'Los tres procesos son admitidos en orden estricto FIFO.',
+      },
+      {
+        events: [{ type: 'dispatch', pid: 1 }],
+        transition: 'Despachar',
+        tag: 'FCFS · P1 bloquea CPU',
+        text: 'P1 (24 ticks) toma la CPU y no la libera hasta finalizar (no apropiativo).',
+      },
+      {
+        events: repeatTicks(24),
+        transition: 'Salir',
+        tag: 'FCFS · Salida P1 (t=24)',
+        text: 'P1 termina en t=24 tras monopolizar la CPU. P2 y P3 aguardaron 24 ticks completos.',
+      },
+      {
+        events: [{ type: 'dispatch', pid: 2 }],
+        transition: 'Despachar',
+        tag: 'FCFS · Despacho P2',
+        text: 'P2 (3 ticks) comienza recién en t=24.',
+      },
+      {
+        events: repeatTicks(3),
+        transition: 'Salir',
+        tag: 'FCFS · Salida P2 (t=27)',
+        text: 'P2 termina en t=27 (espera Te = 24).',
+      },
+      {
+        events: [{ type: 'dispatch', pid: 3 }],
+        transition: 'Despachar',
+        tag: 'FCFS · Despacho P3',
+        text: 'P3 (3 ticks) comienza recién en t=27.',
+      },
+      {
+        events: repeatTicks(3),
+        transition: 'Salir',
+        tag: 'Preset Efecto Convoy · T̄e = 17t',
+        text: 'Finalizado: T_e = (0 + 24 + 27) / 3 = 17t. Usa "Reiniciar" o "Reproducir" para ver el paso a paso.',
+      },
+    ],
+  },
+  {
+    id: 'optimal-fcfs',
+    label: 'Sin Efecto Convoy (3, 3, 24)',
+    badge: 'FCFS · T̄e = 3t',
+    algorithm: 'FCFS',
+    description:
+      'Mismos procesos (P2=3, P3=3, P1=24) llegando en orden inverso: la espera media cae drásticamente de 17 a 3.',
+    steps: [
+      {
+        events: [
+          { type: 'set_algorithm', payload: { algorithm: 'FCFS' } },
+          { type: 'create', pid: 2, burst_time: 3 },
+          { type: 'create', pid: 3, burst_time: 3 },
+          { type: 'create', pid: 1, burst_time: 24 },
+        ],
+        tag: 'Preset Cátedra · Orden P2, P3, P1',
+        text: 'Los procesos cortos P2 (3) y P3 (3) llegan antes que el proceso largo P1 (24).',
+      },
+      {
+        events: [
+          { type: 'admit', pid: 2 },
+          { type: 'admit', pid: 3 },
+          { type: 'admit', pid: 1 },
+        ],
+        transition: 'Admitir',
+        tag: 'FCFS · Cola [P2, P3, P1]',
+        text: 'La cola READY conserva el orden [P2, P3, P1].',
+      },
+      {
+        events: [{ type: 'dispatch', pid: 2 }, ...repeatTicks(3)],
+        transition: 'Salir',
+        tag: 'FCFS · Salida P2 (t=3)',
+        text: 'P2 ejecuta 0→3 (espera Te = 0) y termina rápidamente.',
+      },
+      {
+        events: [{ type: 'dispatch', pid: 3 }, ...repeatTicks(3)],
+        transition: 'Salir',
+        tag: 'FCFS · Salida P3 (t=6)',
+        text: 'P3 ejecuta 3→6 (espera Te = 3) y termina rápidamente.',
+      },
+      {
+        events: [{ type: 'dispatch', pid: 1 }, ...repeatTicks(24)],
+        transition: 'Salir',
+        tag: 'Preset Sin Convoy · T̄e = 3t',
+        text: 'P1 ejecuta 6→30 (Te = 6). Promedio T̄e = (0 + 3 + 6) / 3 = 3t (antes 17t).',
+      },
+    ],
+  },
+  {
+    id: 'sjf-catedra',
+    label: 'SJF No Apropiativo (0,2,4,5)',
+    badge: 'SJF · T̄e = 4t',
+    algorithm: 'SJF',
+    description:
+      'Ejercicio canónico de las diapositivas: llegadas 0, 2, 4, 5 con ráfagas 7, 4, 1, 4 sin desalojo.',
+    steps: [
+      {
+        events: [
+          { type: 'set_algorithm', payload: { algorithm: 'SJF' } },
+          { type: 'create', pid: 1, burst_time: 7 },
+          { type: 'admit', pid: 1 },
+          { type: 'dispatch', pid: 1 },
+        ],
+        tag: 'SJF Cátedra · t=0 (P1=7)',
+        text: 'En t=0 arriba P1 (ráfaga 7) y toma la CPU.',
+      },
+      {
+        events: [
+          ...repeatTicks(2),
+          { type: 'create', pid: 2, burst_time: 4 },
+          { type: 'admit', pid: 2 },
+        ],
+        transition: 'Admitir',
+        tag: 'SJF Cátedra · t=2 (P2=4)',
+        text: 'En t=2 llega P2 (4), pero SJF no apropiativo NO desaloja a P1 (restan 5).',
+      },
+      {
+        events: [
+          ...repeatTicks(2),
+          { type: 'create', pid: 3, burst_time: 1 },
+          { type: 'admit', pid: 3 },
+        ],
+        transition: 'Admitir',
+        tag: 'SJF Cátedra · t=4 (P3=1)',
+        text: 'En t=4 llega P3 (1) y se ordena al frente de READY [P3(1), P2(4)].',
+      },
+      {
+        events: [
+          ...repeatTicks(1),
+          { type: 'create', pid: 4, burst_time: 4 },
+          { type: 'admit', pid: 4 },
+        ],
+        transition: 'Admitir',
+        tag: 'SJF Cátedra · t=5 (P4=4)',
+        text: 'En t=5 llega P4 (4). READY queda [P3(1), P2(4), P4(4)].',
+      },
+      {
+        events: repeatTicks(2),
+        transition: 'Salir',
+        tag: 'SJF Cátedra · Salida P1 (t=7)',
+        text: 'P1 completa su ráfaga en t=7 (Te = 0).',
+      },
+      {
+        events: [{ type: 'dispatch', pid: 3 }, ...repeatTicks(1)],
+        transition: 'Salir',
+        tag: 'SJF Cátedra · P3 (t=7→8)',
+        text: 'P3 (1 tick) ejecuta 7→8 (Te = 7 - 4 = 3).',
+      },
+      {
+        events: [{ type: 'dispatch', pid: 2 }, ...repeatTicks(4)],
+        transition: 'Salir',
+        tag: 'SJF Cátedra · P2 (t=8→12)',
+        text: 'P2 (4 ticks) ejecuta 8→12 (Te = 8 - 2 = 6).',
+      },
+      {
+        events: [{ type: 'dispatch', pid: 4 }, ...repeatTicks(4)],
+        transition: 'Salir',
+        tag: 'Preset SJF Cátedra · T̄e = 4t',
+        text: 'P4 ejecuta 12→16 (Te = 12 - 5 = 7). Promedio T̄e = (0 + 6 + 3 + 7) / 4 = 4t.',
+      },
+    ],
+  },
+  {
+    id: 'srtf-catedra',
+    label: 'SRTF Apropiativo (0,2,4,5)',
+    badge: 'SRTF · T̄e = 3t',
+    algorithm: 'SRTF',
+    description:
+      'Mismo ejercicio (llegadas 0, 2, 4, 5; ráfagas 7, 4, 1, 4) bajo SRTF con desalojo: T̄e baja de 4 a 3.',
+    steps: [
+      {
+        events: [
+          { type: 'set_algorithm', payload: { algorithm: 'SRTF' } },
+          { type: 'create', pid: 1, burst_time: 7 },
+          { type: 'admit', pid: 1 },
+          { type: 'dispatch', pid: 1 },
+        ],
+        tag: 'SRTF Cátedra · t=0 (P1=7)',
+        text: 'En t=0 arriba P1 (ráfaga 7) y comienza a ejecutar.',
+      },
+      {
+        events: [
+          ...repeatTicks(2),
+          { type: 'create', pid: 2, burst_time: 4 },
+          { type: 'admit', pid: 2 },
+        ],
+        transition: 'Interrumpir',
+        tag: 'SRTF Cátedra · t=2 (Desaloja P1)',
+        text: 'En t=2 llega P2 (4) < P1 restante (5): SRTF desaloja a P1 y ejecuta a P2.',
+      },
+      {
+        events: [
+          ...repeatTicks(2),
+          { type: 'create', pid: 3, burst_time: 1 },
+          { type: 'admit', pid: 3 },
+        ],
+        transition: 'Interrumpir',
+        tag: 'SRTF Cátedra · t=4 (Desaloja P2)',
+        text: 'En t=4 llega P3 (1) < P2 restante (2): SRTF desaloja a P2 y ejecuta a P3.',
+      },
+      {
+        events: [
+          ...repeatTicks(1),
+          { type: 'create', pid: 4, burst_time: 4 },
+          { type: 'admit', pid: 4 },
+        ],
+        transition: 'Salir',
+        tag: 'SRTF Cátedra · t=5 (Termina P3)',
+        text: 'P3 termina en t=5 (Te = 0) y arriba P4 (4). En READY queda P2 (restan 2) al frente.',
+      },
+      {
+        events: [{ type: 'dispatch', pid: 2 }, ...repeatTicks(2)],
+        transition: 'Salir',
+        tag: 'SRTF Cátedra · Termina P2 (t=7)',
+        text: 'P2 termina sus 2 ticks restantes en t=7 (Te total = 1).',
+      },
+      {
+        events: [{ type: 'dispatch', pid: 4 }, ...repeatTicks(4)],
+        transition: 'Salir',
+        tag: 'SRTF Cátedra · Termina P4 (t=11)',
+        text: 'P4 (4 < P1 restante 5) ejecuta 7→11 (Te = 2).',
+      },
+      {
+        events: [{ type: 'dispatch', pid: 1 }, ...repeatTicks(5)],
+        transition: 'Salir',
+        tag: 'Preset SRTF Cátedra · T̄e = 3t',
+        text: 'P1 completa sus 5 ticks restantes en t=16 (Te = 9). Promedio T̄e = (9 + 1 + 0 + 2) / 4 = 3t.',
+      },
+    ],
   },
 ];

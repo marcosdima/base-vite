@@ -76,12 +76,12 @@ export class ProcessLifecycleSimulation {
       this.ready_queue.sort(
         (a, b) => (this.pcbs[a]?.priority ?? 5) - (this.pcbs[b]?.priority ?? 5),
       );
-    } else if (this.algorithm === 'SJF') {
+    } else if (this.algorithm === 'SJF' || this.algorithm === 'SRTF') {
       // Shortest remaining / burst time first
       this.ready_queue.sort(
         (a, b) =>
-          (this.pcbs[a]?.remaining_time ?? this.pcbs[a]?.burst_time ?? 20) -
-          (this.pcbs[b]?.remaining_time ?? this.pcbs[b]?.burst_time ?? 20),
+          (this.pcbs[a]?.remaining_time ?? this.pcbs[a]?.burst_time ?? 30) -
+          (this.pcbs[b]?.remaining_time ?? this.pcbs[b]?.burst_time ?? 30),
       );
     }
     // FCFS and RR keep natural FIFO insertion order
@@ -105,7 +105,7 @@ export class ProcessLifecycleSimulation {
     const algoName = event.payload?.algorithm ?? event.algorithm ?? 'FCFS';
     const quantum = event.payload?.quantum ?? event.quantum ?? 2;
 
-    if (!['FCFS', 'RR', 'SJF', 'PRIORITY'].includes(algoName)) {
+    if (!['FCFS', 'RR', 'SJF', 'SRTF', 'PRIORITY'].includes(algoName)) {
       return [false, `Algoritmo desconocido: '${algoName}'.`];
     }
 
@@ -114,6 +114,7 @@ export class ProcessLifecycleSimulation {
       this.quantum = quantum;
     }
     this.sortReadyQueue();
+    this.maybePreemptSrtf();
     return [true, ''];
   }
 
@@ -136,8 +137,8 @@ export class ProcessLifecycleSimulation {
     ) {
       return [false, 'La prioridad debe ser un entero entre 1 (alta) y 5 (baja).'];
     }
-    if (typeof burst !== 'number' || !Number.isInteger(burst) || burst < 1 || burst > 20) {
-      return [false, 'La ráfaga de CPU debe ser un entero entre 1 y 20.'];
+    if (typeof burst !== 'number' || !Number.isInteger(burst) || burst < 1 || burst > 30) {
+      return [false, 'La ráfaga de CPU debe ser un entero entre 1 y 30.'];
     }
 
     this.pcbs[pid] = {
@@ -179,14 +180,34 @@ export class ProcessLifecycleSimulation {
         ];
       }
       const burst = event.burst_time;
-      if (typeof burst !== 'number' || !Number.isInteger(burst) || burst < 1 || burst > 20) {
-        return [false, 'La ráfaga de CPU debe estar entre 1 y 20.'];
+      if (typeof burst !== 'number' || !Number.isInteger(burst) || burst < 1 || burst > 30) {
+        return [false, 'La ráfaga de CPU debe estar entre 1 y 30.'];
       }
       pcb.burst_time = burst;
       pcb.remaining_time = burst;
     }
 
     return [true, ''];
+  }
+
+  /**
+   * Under preemptive SRTF, if a process in READY has strictly shorter remaining_time
+   * than the currently running process, interrupt the running process and dispatch the shorter one.
+   */
+  private maybePreemptSrtf(): void {
+    if (this.algorithm !== 'SRTF' || this.running === null || this.ready_queue.length === 0) {
+      return;
+    }
+    const runningPcb = this.pcbs[this.running];
+    const shortestPid = this.ready_queue[0];
+    if (shortestPid === undefined) return;
+    const shortestPcb = this.pcbs[shortestPid];
+    if (!runningPcb || !shortestPcb) return;
+
+    if (shortestPcb.remaining_time < runningPcb.remaining_time) {
+      this.handleInterrupt(this.running);
+      this.handleDispatch(shortestPid);
+    }
   }
 
   private handleAdmit(pid?: number): [boolean, string] {
@@ -197,6 +218,7 @@ export class ProcessLifecycleSimulation {
     }
     pcb.state = 'READY';
     this.enqueueReady(pid);
+    this.maybePreemptSrtf();
     return [true, ''];
   }
 
@@ -266,6 +288,7 @@ export class ProcessLifecycleSimulation {
     this.waiting_queue = this.waiting_queue.filter((p) => p !== pid);
     pcb.state = 'READY';
     this.enqueueReady(pid);
+    this.maybePreemptSrtf();
     return [true, ''];
   }
 
