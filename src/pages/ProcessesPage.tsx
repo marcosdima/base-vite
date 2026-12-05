@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
+  LuArrowRightLeft,
   LuBookOpen,
   LuCircleCheck,
   LuCirclePlay,
   LuClock,
   LuCpu,
-  LuFileText,
   LuGauge,
   LuHourglass,
   LuInbox,
@@ -27,6 +27,9 @@ import {
   LuX,
   LuZap,
 } from 'react-icons/lu';
+import { CanonicalPcbCard } from '../components/features/simulations/processes/CanonicalPcbCard';
+import { ContextSwitchModal } from '../components/features/simulations/processes/ContextSwitchModal';
+import { GanttChartPanel } from '../components/features/simulations/processes/GanttChartPanel';
 import {
   SCRIPT_FCFS,
   SCRIPT_PRIORITY,
@@ -93,6 +96,7 @@ export function ProcessesPage() {
 
   // Theory modal & Alert dialog
   const [isTheoryOpen, setIsTheoryOpen] = useState<boolean>(false);
+  const [isContextSwitchOpen, setIsContextSwitchOpen] = useState<boolean>(false);
   const [theoryTab, setTheoryTab] = useState<'fcfs' | 'rr' | 'sjf' | 'priority' | 'mlfq'>('fcfs');
   const [alertInfo, setAlertInfo] = useState<{ title: string; message: string } | null>(null);
 
@@ -237,9 +241,13 @@ export function ProcessesPage() {
           setIsTheoryOpen(false);
           return;
         }
+        if (isContextSwitchOpen) {
+          setIsContextSwitchOpen(false);
+          return;
+        }
       }
 
-      if (mode !== 'demo' || isTheoryOpen || alertInfo) return;
+      if (mode !== 'demo' || isTheoryOpen || isContextSwitchOpen || alertInfo) return;
       const target = e.target as HTMLElement | null;
       if (
         target &&
@@ -262,7 +270,7 @@ export function ProcessesPage() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [mode, isTheoryOpen, alertInfo, handleDemoPrev, handleDemoNext]);
+  }, [mode, isTheoryOpen, isContextSwitchOpen, alertInfo, handleDemoPrev, handleDemoNext]);
 
   // Drag handler for floating PCB inspector
   const handlePcbDragStart = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -703,15 +711,26 @@ export function ProcessesPage() {
               {narration.tag}
             </span>
           </div>
-          <button
-            type="button"
-            className="btn-theory-info"
-            id="btn-open-theory"
-            title="Ver guía de políticas del planificador"
-            onClick={openTheoryModal}
-          >
-            <LuBookOpen /> Guía del Planificador
-          </button>
+          <div className="narration-actions-group">
+            <button
+              type="button"
+              className="btn-theory-info btn-cs-info"
+              id="btn-open-context-switch"
+              title="Ver mecanismo formal de Cambio de Contexto (Context Switch)"
+              onClick={() => setIsContextSwitchOpen(true)}
+            >
+              <LuArrowRightLeft /> Cambio de Contexto
+            </button>
+            <button
+              type="button"
+              className="btn-theory-info"
+              id="btn-open-theory"
+              title="Ver guía de políticas del planificador"
+              onClick={openTheoryModal}
+            >
+              <LuBookOpen /> Guía del Planificador
+            </button>
+          </div>
         </div>
         <p className="proc-narration-text" id="narration-text">
           {narration.text}
@@ -781,7 +800,9 @@ export function ProcessesPage() {
             {/* NEW */}
             <div className="proc-node" id="node-NEW">
               <div className="proc-node-header">
-                <LuInbox /> New
+                <LuInbox />
+                <span className="node-title-main">New</span>
+                <span className="node-title-sub">nuevo</span>
               </div>
               <div className="proc-list" id="list-NEW">
                 {processesByState.NEW.map(renderProcessToken)}
@@ -791,7 +812,9 @@ export function ProcessesPage() {
             {/* READY */}
             <div className="proc-node" id="node-READY">
               <div className="proc-node-header">
-                <LuList /> Ready
+                <LuList />
+                <span className="node-title-main">Ready</span>
+                <span className="node-title-sub">listo</span>
               </div>
               <div className="proc-list" id="list-READY">
                 {processesByState.READY.map(renderProcessToken)}
@@ -801,7 +824,9 @@ export function ProcessesPage() {
             {/* RUNNING */}
             <div className="proc-node" id="node-RUNNING">
               <div className="proc-node-header">
-                <LuCpu /> Running
+                <LuCpu />
+                <span className="node-title-main">Running</span>
+                <span className="node-title-sub">corriendo</span>
               </div>
               <div className="proc-list" id="list-RUNNING">
                 {processesByState.RUNNING.map(renderProcessToken)}
@@ -811,7 +836,9 @@ export function ProcessesPage() {
             {/* TERMINATED */}
             <div className="proc-node" id="node-TERMINATED">
               <div className="proc-node-header">
-                <LuCircleCheck /> Terminated
+                <LuCircleCheck />
+                <span className="node-title-main">Terminated</span>
+                <span className="node-title-sub">terminado</span>
               </div>
               <div className="proc-list" id="list-TERMINATED">
                 {processesByState.TERMINATED.map(renderProcessToken)}
@@ -821,7 +848,9 @@ export function ProcessesPage() {
             {/* WAITING */}
             <div className="proc-node proc-node-waiting" id="node-WAITING">
               <div className="proc-node-header">
-                <LuClock /> Waiting
+                <LuClock />
+                <span className="node-title-main">Waiting</span>
+                <span className="node-title-sub">esperando</span>
               </div>
               <div className="proc-list" id="list-WAITING">
                 {processesByState.WAITING.map(renderProcessToken)}
@@ -829,7 +858,7 @@ export function ProcessesPage() {
             </div>
           </div>
 
-          {/* Inspector Flotante Arrastable de PCB (Solo datos de la simulación para el algoritmo activo) */}
+          {/* Inspector Flotante Arrastable de PCB (Estructura canónica de celdas de la cátedra) */}
           <div
             ref={pcbPanelRef}
             className={`pcb-inspector-panel ${selectedPcb ? '' : 'is-hidden'} ${
@@ -839,117 +868,16 @@ export function ProcessesPage() {
             style={pcbPos ? { left: pcbPos.x, top: pcbPos.y, right: 'auto' } : undefined}
           >
             {selectedPcb && (
-              <>
-                <div
-                  className="inspector-header"
-                  role="presentation"
-                  onMouseDown={handlePcbDragStart}
-                  title="Arrastrar tarjeta PCB"
-                >
-                  <div className="inspector-title">
-                    <LuFileText />
-                    <span>
-                      PCB · <strong id="pcb-pid-title">P{selectedPcb.pid}</strong>
-                    </span>
-                    <span className="pcb-algo-pill">{algorithm}</span>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn-inspector-close"
-                    id="btn-close-pcb"
-                    title="Cerrar inspector"
-                    onClick={() => setSelectedPid(null)}
-                  >
-                    &times;
-                  </button>
-                </div>
-                <div className="inspector-body">
-                  <div className="pcb-field">
-                    <span className="pcb-key">Estado:</span>{' '}
-                    <span className="pcb-val badge-state" id="pcb-state-val">
-                      {selectedPcb.state}
-                    </span>
-                  </div>
-
-                  {algorithm === 'PRIORITY' && (
-                    <div className="pcb-field">
-                      <span className="pcb-key">Prioridad (1-5):</span>
-                      <span className="pcb-val-group">
-                        {mode === 'manual' && selectedPcb.state !== 'TERMINATED' && (
-                          <button
-                            type="button"
-                            className="btn-pcb-step"
-                            title="Mayor prioridad"
-                            onClick={() => handleUpdatePcbField('priority', -1)}
-                          >
-                            -
-                          </button>
-                        )}
-                        <span className="pcb-val" id="pcb-priority-val">
-                          {selectedPcb.priority}
-                        </span>
-                        {mode === 'manual' && selectedPcb.state !== 'TERMINATED' && (
-                          <button
-                            type="button"
-                            className="btn-pcb-step"
-                            title="Menor prioridad"
-                            onClick={() => handleUpdatePcbField('priority', 1)}
-                          >
-                            +
-                          </button>
-                        )}
-                      </span>
-                    </div>
-                  )}
-
-                  <div className="pcb-field">
-                    <span className="pcb-key">
-                      {algorithm === 'SJF' ? 'Ráfaga estimada:' : 'Ráfaga total:'}
-                    </span>
-                    <span className="pcb-val-group">
-                      {mode === 'manual' && selectedPcb.state === 'NEW' && (
-                        <button
-                          type="button"
-                          className="btn-pcb-step"
-                          title="Reducir ráfaga"
-                          onClick={() => handleUpdatePcbField('burst_time', -1)}
-                        >
-                          -
-                        </button>
-                      )}
-                      <span className="pcb-val" id="pcb-burst-val">
-                        {selectedPcb.burst_time}
-                      </span>
-                      {mode === 'manual' && selectedPcb.state === 'NEW' && (
-                        <button
-                          type="button"
-                          className="btn-pcb-step"
-                          title="Aumentar ráfaga"
-                          onClick={() => handleUpdatePcbField('burst_time', 1)}
-                        >
-                          +
-                        </button>
-                      )}
-                    </span>
-                  </div>
-
-                  <div className="pcb-field">
-                    <span className="pcb-key">Tiempo restante:</span>{' '}
-                    <span className="pcb-val" id="pcb-remaining-val">
-                      {selectedPcb.remaining_time}
-                    </span>
-                  </div>
-
-                  {algorithm === 'RR' && (
-                    <div className="pcb-field">
-                      <span className="pcb-key">Quantum consumido:</span>{' '}
-                      <span className="pcb-val" id="pcb-quantum-val">
-                        {selectedPcb.quantum_used} / {activeSnapshot.quantum}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </>
+              <CanonicalPcbCard
+                pcb={selectedPcb}
+                algorithm={algorithm}
+                quantum={activeSnapshot.quantum}
+                mode={mode}
+                onUpdateField={handleUpdatePcbField}
+                onClose={() => setSelectedPid(null)}
+                onOpenContextSwitchModal={() => setIsContextSwitchOpen(true)}
+                onDragStart={handlePcbDragStart}
+              />
             )}
           </div>
         </div>
@@ -1203,6 +1131,13 @@ export function ProcessesPage() {
         </div>
       </div>
 
+      {/* 4. Panel de Gráfica de Gantt y Criterios de Planificación */}
+      <GanttChartPanel
+        snapshot={activeSnapshot}
+        selectedPid={selectedPid}
+        onSelectPid={setSelectedPid}
+      />
+
       {/* Modal: Guía Teórica de Políticas del Planificador */}
       {isTheoryOpen && (
         <div className="theory-modal-backdrop" id="theory-modal">
@@ -1420,6 +1355,12 @@ export function ProcessesPage() {
           </div>
         </dialog>
       )}
+      {/* Modal: Mecanismo de Cambio de Contexto (Context Switch) */}
+      <ContextSwitchModal
+        isOpen={isContextSwitchOpen}
+        onClose={() => setIsContextSwitchOpen(false)}
+        activePid={selectedPid ?? activeSnapshot.running}
+      />
     </section>
   );
 }

@@ -6,6 +6,7 @@ import type {
   ProcessSimulationState,
   ProcessState,
   ProcessStateSnapshot,
+  ProcessTimelineEntry,
   SchedulingAlgorithm,
 } from './types';
 
@@ -30,6 +31,10 @@ export class ProcessLifecycleSimulation {
   public applied_events: ProcessEvent[] = [];
   public history: ProcessHistoryEntry[] = [];
   public current_time = 0;
+  public timeline: ProcessTimelineEntry[] = [];
+  public created_at: Record<number, number> = {};
+  public first_dispatched_at: Record<number, number> = {};
+  public terminated_at: Record<number, number> = {};
 
   constructor(options: { seed?: number; events?: ProcessEvent[] } = {}) {
     this.seed = options.seed ?? Math.floor(Math.random() * 2147483647);
@@ -47,6 +52,10 @@ export class ProcessLifecycleSimulation {
     this.current_time = 0;
     this.algorithm = 'FCFS';
     this.quantum = 2;
+    this.timeline = [];
+    this.created_at = {};
+    this.first_dispatched_at = {};
+    this.terminated_at = {};
   }
 
   public rebuild(events: ProcessEvent[]): void {
@@ -139,6 +148,7 @@ export class ProcessLifecycleSimulation {
       remaining_time: burst,
       quantum_used: 0,
     };
+    this.created_at[pid] = this.current_time;
     return [true, ''];
   }
 
@@ -215,6 +225,9 @@ export class ProcessLifecycleSimulation {
     this.running = targetPid;
     pcb.state = 'RUNNING';
     pcb.quantum_used = 0;
+    if (this.first_dispatched_at[targetPid] === undefined) {
+      this.first_dispatched_at[targetPid] = this.current_time;
+    }
     return [true, ''];
   }
 
@@ -264,6 +277,9 @@ export class ProcessLifecycleSimulation {
     this.running = null;
     pcb.state = 'TERMINATED';
     pcb.remaining_time = 0;
+    if (this.terminated_at[pid] === undefined) {
+      this.terminated_at[pid] = this.current_time;
+    }
     if (!this.terminated.includes(pid)) {
       this.terminated.push(pid);
     }
@@ -286,6 +302,9 @@ export class ProcessLifecycleSimulation {
     pcb.state = 'TERMINATED';
     pcb.remaining_time = 0;
     pcb.quantum_used = 0;
+    if (this.terminated_at[pid] === undefined) {
+      this.terminated_at[pid] = this.current_time;
+    }
     if (!this.terminated.includes(pid)) {
       this.terminated.push(pid);
     }
@@ -300,8 +319,10 @@ export class ProcessLifecycleSimulation {
       ];
     }
 
+    const runningPid = this.running;
     this.current_time += 1;
-    const pcb = this.pcbs[this.running]!;
+    this.timeline.push({ tick: this.current_time, pid: runningPid });
+    const pcb = this.pcbs[runningPid]!;
     pcb.remaining_time = Math.max(0, pcb.remaining_time - 1);
 
     if (this.algorithm === 'RR') {
@@ -402,6 +423,10 @@ export class ProcessLifecycleSimulation {
       quantum: this.quantum,
       next_scheduled: this.getNextScheduledPid(),
       current_time: this.current_time,
+      timeline: [...this.timeline],
+      created_at: { ...this.created_at },
+      first_dispatched_at: { ...this.first_dispatched_at },
+      terminated_at: { ...this.terminated_at },
     };
   }
 

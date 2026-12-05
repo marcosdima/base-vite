@@ -37,6 +37,11 @@ export interface ProcessEvent {
   quantum?: number;
 }
 
+export interface ProcessTimelineEntry {
+  tick: number;
+  pid: number;
+}
+
 export interface ProcessStateSnapshot {
   states: Record<string, ProcessState>;
   pcbs: Record<string, ProcessControlBlock>;
@@ -48,6 +53,10 @@ export interface ProcessStateSnapshot {
   quantum: number;
   next_scheduled: number | null;
   current_time: number;
+  timeline?: ProcessTimelineEntry[];
+  created_at?: Record<number, number>;
+  first_dispatched_at?: Record<number, number>;
+  terminated_at?: Record<number, number>;
 }
 
 export interface ProcessHistoryEntry {

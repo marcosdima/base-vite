@@ -124,4 +124,72 @@ describe('ProcessesPage', () => {
     expect(within(inspector).queryByTitle('Aumentar ráfaga')).not.toBeInTheDocument();
     expect(within(inspector).queryByTitle('Reducir ráfaga')).not.toBeInTheDocument();
   });
+
+  it('renders canonical PCB architectural cells: PC, registers, memory limits, and open files', () => {
+    render(<ProcessesPage />);
+
+    // Select P1
+    fireEvent.click(document.getElementById('proc-token-1')!);
+    const inspector = document.getElementById('pcb-inspector')!;
+
+    // Check canonical cells
+    expect(within(inspector).getByText(/program counter/i)).toBeInTheDocument();
+    expect(within(inspector).getByText(/0x00401000/i)).toBeInTheDocument();
+    expect(within(inspector).getByText(/registers \(Registros de CPU\)/i)).toBeInTheDocument();
+    expect(within(inspector).getByText(/memory limits/i)).toBeInTheDocument();
+    expect(within(inspector).getByText(/list of open files/i)).toBeInTheDocument();
+    expect(within(inspector).getByText(/stdin \(\/dev\/tty\)/i)).toBeInTheDocument();
+  });
+
+  it('opens and closes the Context Switch modal showing the 3 dispatcher tasks', () => {
+    render(<ProcessesPage />);
+
+    // Open via narration bar button
+    const openCsBtn = document.getElementById('btn-open-context-switch')!;
+    expect(openCsBtn).toBeInTheDocument();
+    fireEvent.click(openCsBtn);
+
+    const csModal = document.getElementById('context-switch-modal')!;
+    expect(csModal).toBeInTheDocument();
+    expect(within(csModal).getByText(/Mecanismo de Cambio de Contexto/i)).toBeInTheDocument();
+    expect(within(csModal).getByText(/save state into PCB₀/i)).toBeInTheDocument();
+    expect(within(csModal).getByText(/reload state from PCB₁/i)).toBeInTheDocument();
+    expect(
+      within(csModal).getByText(/Las 3 Tareas Específicas del Despachador/i),
+    ).toBeInTheDocument();
+    expect(within(csModal).getByText(/Cambiar a Modo Usuario/i)).toBeInTheDocument();
+
+    // Close via close button
+    const closeBtn = document.getElementById('btn-close-cs-modal')!;
+    fireEvent.click(closeBtn);
+    expect(document.getElementById('context-switch-modal')).not.toBeInTheDocument();
+
+    // Reopen and close via Escape
+    fireEvent.click(openCsBtn);
+    expect(document.getElementById('context-switch-modal')).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(document.getElementById('context-switch-modal')).not.toBeInTheDocument();
+  });
+
+  it('renders the Gantt Chart Panel and dynamically computes metrics as steps advance', () => {
+    render(<ProcessesPage />);
+
+    const ganttPanel = document.getElementById('gantt-panel')!;
+    expect(ganttPanel).toBeInTheDocument();
+    expect(
+      within(ganttPanel).getByText(/Gráfica de Gantt y Métricas de Planificación/i),
+    ).toBeInTheDocument();
+    expect(within(ganttPanel).getByText(/Desglose Analítico de Procesos/i)).toBeInTheDocument();
+
+    // Step forward 4 times in FCFS demo
+    const stepBtn = document.getElementById('btn-step')!;
+    fireEvent.click(stepBtn); // Step 1: admit
+    fireEvent.click(stepBtn); // Step 2: dispatch P1
+    fireEvent.click(stepBtn); // Step 3: tick 1 + io_wait P1
+    fireEvent.click(stepBtn); // Step 4: dispatch P2
+
+    // Now P1 has executed 1 tick
+    expect(within(ganttPanel).getByText(/Reloj actual:/i)).toBeInTheDocument();
+    expect(within(ganttPanel).getAllByText(/P1/i).length).toBeGreaterThanOrEqual(1);
+  });
 });
