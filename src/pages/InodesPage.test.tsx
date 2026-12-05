@@ -4,25 +4,21 @@ import { render, screen } from '../test/render';
 import { InodesPage } from './InodesPage';
 
 describe('InodesPage', () => {
-  it('renders the Ubuntu 24.04 Ext4 reference, inode card, and block diagram', () => {
+  it('renders the directory-to-inode identity, inode card, and block diagram', () => {
     render(<InodesPage />);
 
-    // Header toolbar context
-    expect(screen.getByText(/Ubuntu 24.04 LTS/i)).toBeInTheDocument();
-    expect(screen.getByText(/Ext4 sin extents · Mapeo Indirecto Real/i)).toBeInTheDocument();
+    // Compact header toolbar context
+    expect(screen.getByText(/documento\.dat/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Inodo #24581/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/UNIX \/ Ext4 · 4 KB/i)).toBeInTheDocument();
 
-    // Inode card
-    expect(screen.getAllByText(/^Inodo$/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/documento\.dat/i).length).toBeGreaterThan(0);
-
-    // Block Diagram panel (initially empty with NULL pointers)
-    expect(screen.getByText(/Diagrama de Bloques y Punteros/i)).toBeInTheDocument();
-    expect(screen.getByText(/Direcciones Físicas en Hexadecimal/i)).toBeInTheDocument();
+    // Block Diagram panel (initially empty with NULL pointers and direct CTAs)
+    expect(screen.getByText(/Diagrama de Bloques/i)).toBeInTheDocument();
     expect(screen.getByText(/Archivo vacío \(0 bytes asignados\)/i)).toBeInTheDocument();
 
     // Side column controls
-    expect(screen.getByText(/Control de Tamaño y Bloques/i)).toBeInTheDocument();
-    expect(screen.getByText(/Inspección de Bloque Lógico/i)).toBeInTheDocument();
+    expect(screen.getByText(/Control de Tamaño/i)).toBeInTheDocument();
+    expect(screen.getByText(/Direccionamiento/i)).toBeInTheDocument();
   });
 
   it('loads blocks dynamically via quick-load buttons (+1 Bloque, +1,024 Bloques, Vaciar)', () => {
@@ -30,14 +26,14 @@ describe('InodesPage', () => {
 
     // Initially 0 blocks
     expect(screen.getAllByText(/0 B/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/0 Bloques de datos/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/0 datos \+ 0 índices/i)).toBeInTheDocument();
 
     // Click +1 Bloque (4 KB)
     const add1Btn = screen.getByRole('button', { name: /\+1 Bloque \(4 KB\)/i });
     fireEvent.click(add1Btn);
 
     expect(screen.getAllByText(/4 KB/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/1 Bloques de datos/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/1 datos \+ 0 índices/i)).toBeInTheDocument();
 
     // Direct pointer [0] is allocated and displays hexadecimal 32-bit physical address
     const ptr0 = document.getElementById('ptr-direct-0');
@@ -50,9 +46,8 @@ describe('InodesPage', () => {
     const add1024Btn = screen.getByRole('button', { name: /\+1,024 Bloques \(4 MB\)/i });
     fireEvent.click(add1024Btn);
 
-    // 1 + 1024 = 1,025 blocks (enters simple indirect branch)
-    expect(screen.getAllByText(/1[.,]025 Bloques de datos/i).length).toBeGreaterThan(0);
-    // Simple indirect pointer [12] is now active and displays hex address
+    // 1 + 1024 = 1,025 blocks (enters simple indirect branch -> 1 index block)
+    expect(screen.getByText(/1[.,]025 datos \+ 1 índice/i)).toBeInTheDocument();
     const ptrSimple = document.getElementById('ptr-indirect-1');
     expect(ptrSimple).toHaveClass('stack-indirect-1');
     expect(ptrSimple).toHaveTextContent(/0x001080c2/i);
@@ -61,7 +56,7 @@ describe('InodesPage', () => {
     const clearBtn = screen.getByRole('button', { name: /Vaciar \(0 B\)/i });
     fireEvent.click(clearBtn);
 
-    expect(screen.getAllByText(/0 Bloques de datos/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/0 datos \+ 0 índices/i)).toBeInTheDocument();
     expect(screen.getByText(/Archivo vacío \(0 bytes asignados\)/i)).toBeInTheDocument();
   });
 
@@ -73,7 +68,7 @@ describe('InodesPage', () => {
     fireEvent.click(preset48KB);
 
     expect(screen.getAllByText(/48 KB/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/12 Bloques de datos/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/12 datos \+ 0 índices/i)).toBeInTheDocument();
 
     // All direct pointers are allocated, simple indirect pointer is still empty
     const ptr11 = document.getElementById('ptr-direct-11');
@@ -92,55 +87,56 @@ describe('InodesPage', () => {
 
     // 100 MB uses double indirect addressing
     expect(screen.getAllByText(/100 MB/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/25[.,]600 Bloques de datos/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/25[.,]600 datos \+/i)).toBeInTheDocument();
   });
 
-  it('switches between block pointers view and friendly Ext4 metadata view with explanation modal', () => {
+  it('switches between block pointers view and stacked FCB metadata view with explanation modal', () => {
     render(<InodesPage />);
 
     // Initially in pointers view
-    expect(screen.getByRole('button', { name: /Punteros a Bloques/i })).toHaveClass('active');
+    expect(screen.getByRole('button', { name: /Punteros \[0\.\.14\]/i })).toHaveClass('active');
     expect(document.getElementById('ptr-direct-0')).toBeInTheDocument();
 
-    // Switch to friendly metadata view (FCB)
+    // Switch to FCB metadata view
     const metaSwitchBtn = screen.getByRole('button', { name: /Metadatos \(FCB\)/i });
     fireEvent.click(metaSwitchBtn);
 
     expect(metaSwitchBtn).toHaveClass('active');
-    expect(screen.getByText(/Identidad FCB y Directorio/i)).toBeInTheDocument();
-    expect(screen.getByText(/Permisos de acceso y ACL/i)).toBeInTheDocument();
+    expect(screen.getByText(/Identidad FCB/i)).toBeInTheDocument();
+    expect(screen.getByText(/Permisos y ACL/i)).toBeInTheDocument();
     expect(screen.getByText(/Propietario y grupo/i)).toBeInTheDocument();
     expect(screen.getByText(/Timestamps \(3\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/Tamaño lógico del archivo/i)).toBeInTheDocument();
-    expect(screen.getByText(/Bloques asignados en disco \(4 KB\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Tamaño lógico/i)).toBeInTheDocument();
+    expect(screen.getByText(/Bloques en disco \(4 KB\)/i)).toBeInTheDocument();
 
-    // Click on a metadata field to open the explanation modal
-    const permItem = screen.getByText(/Permisos de acceso y ACL/i);
-    fireEvent.click(permItem);
+    // Click on Timestamps to verify structured 3-row detail table in modal and animated title
+    fireEvent.click(screen.getByText(/Timestamps \(3\)/i));
+    expect(screen.getAllByText(/^timestamps \(3\)$/i).length).toBeGreaterThan(0);
+    expect(screen.getByLabelText(/Desglose de marcas de tiempo FCB/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Acceso de lectura \(atime\)$/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Escritura de datos \(mtime\)$/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Cambio de metadatos \(ctime\)$/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Entendido/i }));
 
-    // Modal dialog is opened explaining the field simply
-    expect(screen.getByText(/¿Qué es este campo en un inodo\?/i)).toBeInTheDocument();
-    expect(screen.getByText(/mode \(Permisos \/ ACL · st_mode\)/i)).toBeInTheDocument();
+    // Click on Permisos y ACL to open the explanation modal with animated 'mode' title and vertical breakdown diagram
+    fireEvent.click(screen.getByText(/Permisos y ACL/i));
+    expect(screen.getAllByText(/^mode$/i).length).toBeGreaterThan(0);
+    expect(screen.getByLabelText(/Diagrama de desglose del campo mode/i)).toBeInTheDocument();
+    expect(screen.getByText(/Tipo de archivo/i)).toBeInTheDocument();
+    expect(screen.getByText(/Propietario \(Dueño\)/i)).toBeInTheDocument();
     expect(screen.getByText(/chmod 644 documento\.dat/i)).toBeInTheDocument();
 
-    // Close the explanation modal via Done button
-    const doneBtn = screen.getByRole('button', { name: /Entendido/i });
-    fireEvent.click(doneBtn);
-    expect(screen.queryByText(/¿Qué es este campo en un inodo\?/i)).not.toBeInTheDocument();
-
-    // Open again and test closing via Escape key
-    fireEvent.click(screen.getByText(/Permisos de acceso y ACL/i));
-    expect(screen.getByText(/¿Qué es este campo en un inodo\?/i)).toBeInTheDocument();
+    // Close via Escape key
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.queryByText(/¿Qué es este campo en un inodo\?/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Diagrama de desglose del campo mode/i)).not.toBeInTheDocument();
 
     // Switch back to pointers
-    const pointersSwitchBtn = screen.getByRole('button', { name: /Punteros a Bloques/i });
+    const pointersSwitchBtn = screen.getByRole('button', { name: /Punteros \[0\.\.14\]/i });
     fireEvent.click(pointersSwitchBtn);
     expect(document.getElementById('ptr-direct-0')).toBeInTheDocument();
   });
 
-  it('inspects logical blocks, displays hexadecimal hops, and filters diagram branches', () => {
+  it('inspects logical blocks, displays compact hops, and filters diagram branches', () => {
     render(<InodesPage />);
 
     // Load 100 MB preset
@@ -157,14 +153,11 @@ describe('InodesPage', () => {
     expect(logicalInput.value).toBe('2000');
 
     // Logical block 2000 is in double indirect branch
-    expect(screen.getAllByText(/Ind\. Doble/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/Hasta 3 lecturas a disco \(sin caché\)/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Ind\. Doble \(2 niveles\)/i).length).toBeGreaterThan(0);
 
-    // Check resolution formula
+    // Check resolution formula and hexadecimal hops
     expect(screen.getByText(/Fórmula de direccionamiento:/i)).toBeInTheDocument();
     expect(screen.getAllByText(/964/i).length).toBeGreaterThan(0);
-
-    // Check hexadecimal addresses in the resolution chain
     expect(screen.getAllByText(/0x001085ac/i).length).toBeGreaterThan(0);
 
     // Filter diagram to Double Indirect tab
@@ -172,9 +165,10 @@ describe('InodesPage', () => {
     fireEvent.click(doubleTabBtn);
     expect(doubleTabBtn).toHaveClass('active');
 
-    // Switch to focused path tab
+    // Switch to focused path tab via the inspector shortcut button
+    const openPathBtn = screen.getByRole('button', { name: /Ver ruta/i });
+    fireEvent.click(openPathBtn);
     const pathTabBtn = screen.getByRole('tab', { name: /Ruta Bloque L/i });
-    fireEvent.click(pathTabBtn);
     expect(pathTabBtn).toHaveClass('active');
     expect(screen.getByText(/Ruta Completa de Resolución/i)).toBeInTheDocument();
 
@@ -184,8 +178,8 @@ describe('InodesPage', () => {
     const preset48KB = screen.getByRole('button', { name: /48 KB - Llena los 12 directos/i });
     fireEvent.click(preset48KB);
 
-    // Since Double Indirect is no longer allocated, active tab automatically falls back to 'Todas las ramas'
-    const allTabBtn = screen.getByRole('tab', { name: /Todas las ramas/i });
+    // Since Double Indirect is no longer allocated, active tab automatically falls back to 'Todas'
+    const allTabBtn = screen.getByRole('tab', { name: /^Todas$/i });
     expect(allTabBtn).toHaveClass('active');
     expect(screen.getByText(/Punteros Directos:/i)).toBeInTheDocument();
   });

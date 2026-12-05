@@ -43,6 +43,7 @@ export function getRepresentativeEntries(
   firstLogical: number,
   activeEntry: number | null,
   getPhysical: (entry: number) => number,
+  stride = 1,
 ): RepresentativeItem[] {
   if (count <= 0) return [];
 
@@ -69,7 +70,7 @@ export function getRepresentativeEntries(
     }
     result.push({
       entryIdx: idx,
-      logical: firstLogical + idx,
+      logical: firstLogical + idx * stride,
       physical: getPhysical(idx),
       isActive: activeEntry === idx,
     });

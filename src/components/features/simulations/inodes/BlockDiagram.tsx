@@ -6,25 +6,164 @@ import {
   LuHardDrive,
   LuLayers,
   LuNetwork,
+  LuPlus,
   LuRoute,
 } from 'react-icons/lu';
 import {
   BLOCK_SIZE,
   BRANCH_FIRST_LOGICAL,
   type BlockMap,
+  type Branch,
   DIRECT_COUNT,
   PTRS_PER_BLOCK,
 } from '../../../../features/simulations/inodes/blockMap';
 import { fmt, fmtHex, formatBytes } from '../../../../utils/format';
-import { getRepresentativeEntries } from '../../../../utils/range';
+import { type RepresentativeItem, getRepresentativeEntries } from '../../../../utils/range';
 
 export type DiagramTab = 'all' | 'direct' | 'simple' | 'double' | 'triple' | 'path';
+
+const ROUTE_LABEL: Record<Branch, string> = {
+  simple: 'Ind. Simple',
+  double: 'Ind. Doble',
+  triple: 'Ind. Triple',
+};
+
+function handleActivateKeyDown(e: React.KeyboardEvent, callback: () => void) {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    callback();
+  }
+}
+
+interface IndexBlockCardProps {
+  title: string;
+  badgeClass: string;
+  physical: number;
+  entries: RepresentativeItem[];
+  keyPrefix: string;
+  gapNoun: string;
+  arrowLabel: string;
+  slotTitlePrefix?: string;
+  onSelectLogical: (logical: number) => void;
+}
+
+function IndexBlockCard({
+  title,
+  badgeClass,
+  physical,
+  entries,
+  keyPrefix,
+  gapNoun,
+  arrowLabel,
+  slotTitlePrefix,
+  onSelectLogical,
+}: IndexBlockCardProps) {
+  return (
+    <div className="diagram-index-block-card">
+      <div className={`index-card-header ${badgeClass}`}>
+        <div className="index-type-tag">{title}</div>
+        <div className="index-phys font-mono">{fmtHex(physical)}</div>
+      </div>
+      <div className="index-slots-container">
+        {entries.map((entry, idx) => {
+          if ('isGap' in entry) {
+            return (
+              <div key={`${keyPrefix}-gap-${idx}`} className="index-gap-row font-mono">
+                ··· [{entry.from}..{entry.to}]: {fmt(entry.count)} {gapNoun} ···
+              </div>
+            );
+          }
+          return (
+            <div
+              key={`${keyPrefix}-slot-${entry.entryIdx}`}
+              className={`index-slot-item ${entry.isActive ? 'active-slot' : ''}`}
+              onClick={() => onSelectLogical(entry.logical)}
+              onKeyDown={(e) => handleActivateKeyDown(e, () => onSelectLogical(entry.logical))}
+              role="button"
+              tabIndex={0}
+              title={
+                slotTitlePrefix
+                  ? `${slotTitlePrefix} [${entry.entryIdx}] · Clic para seleccionarla`
+                  : undefined
+              }
+            >
+              <span className="idx-num font-mono">[{entry.entryIdx}]</span>
+              <span className="idx-arrow">{arrowLabel}</span>
+              <span className="idx-target font-mono">{fmtHex(entry.physical)}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+interface TargetDataBlocksGridProps {
+  entries: RepresentativeItem[];
+  keyPrefix: string;
+  showGapRange?: boolean;
+  showCardTitle?: boolean;
+  onSelectLogical: (logical: number) => void;
+}
+
+function TargetDataBlocksGrid({
+  entries,
+  keyPrefix,
+  showGapRange = false,
+  showCardTitle = false,
+  onSelectLogical,
+}: TargetDataBlocksGridProps) {
+  return (
+    <div className="diagram-target-blocks-grid">
+      {entries.map((entry, idx) => {
+        if ('isGap' in entry) {
+          return (
+            <div key={`${keyPrefix}-block-gap-${idx}`} className="diagram-card-gap">
+              <span>
+                {showGapRange
+                  ? `··· [${entry.from}..${entry.to}]: ${fmt(entry.count)} bloques más ···`
+                  : `··· ${fmt(entry.count)} bloques más ···`}
+              </span>
+            </div>
+          );
+        }
+        return (
+          <div
+            key={`${keyPrefix}-data-${entry.entryIdx}`}
+            className={`diagram-card block-card-data ${entry.isActive ? 'is-target-active' : ''}`}
+            onClick={() => onSelectLogical(entry.logical)}
+            onKeyDown={(e) => handleActivateKeyDown(e, () => onSelectLogical(entry.logical))}
+            role="button"
+            tabIndex={0}
+            title={
+              showCardTitle
+                ? `Clic para inspeccionar bloque lógico L: ${fmt(entry.logical)}`
+                : undefined
+            }
+          >
+            <div className="card-badge-header badge-data">
+              <span>DATOS L: {fmt(entry.logical)}</span>
+              <span className="badge-offset font-mono">
+                {formatBytes(entry.logical * BLOCK_SIZE)}
+              </span>
+            </div>
+            <div className="card-phys-address font-mono">{fmtHex(entry.physical)}</div>
+            <div className="card-data-info">Bloque 4 KB</div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 interface BlockDiagramProps {
   map: BlockMap;
   dataBlocks: number;
   selectedLogical: number | null;
   onSelectLogical: (logical: number) => void;
+  tab?: DiagramTab;
+  onTabChange?: (tab: DiagramTab) => void;
+  onQuickResize?: (blocks: number) => void;
 }
 
 export function BlockDiagram({
@@ -32,8 +171,16 @@ export function BlockDiagram({
   dataBlocks,
   selectedLogical,
   onSelectLogical,
+  tab: controlledTab,
+  onTabChange,
+  onQuickResize,
 }: BlockDiagramProps) {
-  const [tab, setTab] = useState<DiagramTab>('all');
+  const [internalTab, setInternalTab] = useState<DiagramTab>('all');
+  const tab = controlledTab ?? internalTab;
+  const setTab = (next: DiagramTab) => {
+    setInternalTab(next);
+    onTabChange?.(next);
+  };
 
   const resolution = useMemo(() => {
     if (selectedLogical === null || selectedLogical < 0 || selectedLogical >= dataBlocks) {
@@ -81,8 +228,17 @@ export function BlockDiagram({
       PTRS_PER_BLOCK,
       Math.ceil((dataBlocks - BRANCH_FIRST_LOGICAL.double) / PTRS_PER_BLOCK),
     );
-    const activeL1 = resolution?.route === 'double' ? resolution.path[0]! : 0;
-    const activeL2 = resolution?.route === 'double' ? resolution.path[1]! : null;
+    const isBranchActive = resolution?.route === 'double';
+    const activeL1 = isBranchActive ? resolution.path[0]! : 0;
+    const activeL2 = isBranchActive ? resolution.path[1]! : null;
+
+    const l1Entries = getRepresentativeEntries(
+      l1Count,
+      BRANCH_FIRST_LOGICAL.double,
+      isBranchActive ? activeL1 : null,
+      (idx) => map.node({ branch: 'double', path: [idx] }).physical,
+      PTRS_PER_BLOCK,
+    );
 
     const l2Node = map.node({ branch: 'double', path: [activeL1] });
     const l2BaseLogical = BRANCH_FIRST_LOGICAL.double + activeL1 * PTRS_PER_BLOCK;
@@ -93,7 +249,7 @@ export function BlockDiagram({
       map.dataPhysical(l2BaseLogical + i),
     );
 
-    return { l1Node, l1Count, activeL1, l2Node, l2Entries, l2BaseLogical };
+    return { l1Node, l1Count, l1Entries, activeL1, l2Node, l2Entries, l2BaseLogical };
   }, [hasDouble, dataBlocks, resolution, map]);
 
   // Triple indirect representative items
@@ -104,15 +260,32 @@ export function BlockDiagram({
       PTRS_PER_BLOCK,
       Math.ceil((dataBlocks - BRANCH_FIRST_LOGICAL.triple) / PTRS_PER_BLOCK ** 2),
     );
-    const activeL1 = resolution?.route === 'triple' ? resolution.path[0]! : 0;
-    const activeL2 = resolution?.route === 'triple' ? resolution.path[1]! : 0;
-    const activeL3 = resolution?.route === 'triple' ? resolution.path[2]! : null;
+    const isBranchActive = resolution?.route === 'triple';
+    const activeL1 = isBranchActive ? resolution.path[0]! : 0;
+    const activeL2 = isBranchActive ? resolution.path[1]! : 0;
+    const activeL3 = isBranchActive ? resolution.path[2]! : null;
+
+    const l1Entries = getRepresentativeEntries(
+      l1Count,
+      BRANCH_FIRST_LOGICAL.triple,
+      isBranchActive ? activeL1 : null,
+      (idx) => map.node({ branch: 'triple', path: [idx] }).physical,
+      PTRS_PER_BLOCK ** 2,
+    );
 
     const l2Node = map.node({ branch: 'triple', path: [activeL1] });
     const l2BaseLogical = BRANCH_FIRST_LOGICAL.triple + activeL1 * PTRS_PER_BLOCK ** 2;
     const l2Count = Math.min(
       PTRS_PER_BLOCK,
       Math.max(0, Math.ceil((dataBlocks - l2BaseLogical) / PTRS_PER_BLOCK)),
+    );
+
+    const l2Entries = getRepresentativeEntries(
+      l2Count,
+      l2BaseLogical,
+      isBranchActive ? activeL2 : null,
+      (idx) => map.node({ branch: 'triple', path: [activeL1, idx] }).physical,
+      PTRS_PER_BLOCK,
     );
 
     const l3Node = map.node({ branch: 'triple', path: [activeL1, activeL2] });
@@ -127,8 +300,10 @@ export function BlockDiagram({
     return {
       l1Node,
       l1Count,
+      l1Entries,
       l2Node,
       l2Count,
+      l2Entries,
       l3Node,
       l3Entries,
       activeL1,
@@ -137,15 +312,24 @@ export function BlockDiagram({
     };
   }, [hasTriple, dataBlocks, resolution, map]);
 
+  const isSimpleActive = resolution?.route === 'simple';
+  const isDoubleActive = resolution?.route === 'double';
+  const isTripleActive = resolution?.route === 'triple';
+
   return (
     <div className="block-diagram-container" id="ext4-block-diagram">
       {/* Barra de navegación de vistas del diagrama */}
       <div className="diagram-nav-bar">
         <div className="diagram-nav-left">
           <span className="diagram-nav-title">
-            <LuNetwork /> Diagrama de Bloques y Punteros
+            <LuNetwork /> Diagrama de Bloques
           </span>
-          <span className="diagram-format-chip">Direcciones Físicas en Hexadecimal (32 bits)</span>
+          <span
+            className="diagram-format-chip"
+            title="Cada dirección física corresponde a un puntero de 32 bits en hexadecimal"
+          >
+            Hex 32b
+          </span>
         </div>
 
         <div className="diagram-tabs" role="tablist" aria-label="Filtros del diagrama">
@@ -156,7 +340,7 @@ export function BlockDiagram({
             className={`diagram-tab-btn ${activeTab === 'all' ? 'active' : ''}`}
             onClick={() => setTab('all')}
           >
-            Todas las ramas
+            Todas
           </button>
           <button
             type="button"
@@ -218,7 +402,7 @@ export function BlockDiagram({
             title={
               resolution === null
                 ? 'Selecciona un bloque lógico para ver su ruta'
-                : `Ruta del bloque lógico L: ${resolution.logical}`
+                : `Ruta del bloque lógico L: ${fmt(resolution.logical)}`
             }
           >
             <LuRoute /> Ruta Bloque L
@@ -233,13 +417,31 @@ export function BlockDiagram({
             <LuHardDrive className="empty-icon" />
             <h3>Archivo vacío (0 bytes asignados)</h3>
             <p>
-              El inodo no tiene ningún bloque asignado en disco. Los 15 punteros de{' '}
-              <code>i_block[]</code> apuntan a <code>0x00000000 (NULL)</code>.
+              El inodo no tiene bloques asignados en disco. Los 15 punteros de{' '}
+              <code>i_block[]</code> apuntan a <code>NULL</code>.
             </p>
-            <span className="empty-hint">
-              Utiliza el panel de control lateral para cargar bloques o seleccionar un tamaño
-              predefinido (ej: 48 KB, 52 KB o 100 MB).
-            </span>
+            {onQuickResize ? (
+              <div className="empty-cta-row">
+                <button
+                  type="button"
+                  className="btn-empty-cta primary"
+                  onClick={() => onQuickResize(1)}
+                >
+                  <LuPlus /> Cargar 1 bloque (4 KB)
+                </button>
+                <button
+                  type="button"
+                  className="btn-empty-cta"
+                  onClick={() => onQuickResize(DIRECT_COUNT + 1)}
+                >
+                  Ejemplo 52 KB (Ind. Simple)
+                </button>
+              </div>
+            ) : (
+              <span className="empty-hint">
+                Usá el panel de control lateral para cargar bloques o elegir un tamaño.
+              </span>
+            )}
           </div>
         ) : (
           <div className="diagram-branches-flow">
@@ -254,8 +456,13 @@ export function BlockDiagram({
                     </h4>
                   </div>
                   <span className="badge-hops-count">
-                    Hasta {resolution.diskReads} lectura{resolution.diskReads === 1 ? '' : 's'} a
-                    disco (sin caché)
+                    {resolution.route === 'direct'
+                      ? 'Direccionamiento Directo'
+                      : resolution.route === 'simple'
+                        ? 'Ind. Simple (1 nivel)'
+                        : resolution.route === 'double'
+                          ? 'Ind. Doble (2 niveles)'
+                          : 'Ind. Triple (3 niveles)'}
                   </span>
                 </div>
 
@@ -270,7 +477,7 @@ export function BlockDiagram({
                     <div className="card-footer-mono">
                       {resolution.route === 'direct'
                         ? 'Direccionamiento Directo'
-                        : `Rama ${resolution.route}`}
+                        : ROUTE_LABEL[resolution.route]}
                     </div>
                   </div>
 
@@ -345,24 +552,26 @@ export function BlockDiagram({
                       Punteros Directos: <code>i_block[0..11]</code>
                     </h4>
                   </div>
-                  <span className="branch-stats-tag">
-                    {Math.min(dataBlocks, DIRECT_COUNT)} / 12 bloques ocupados (
-                    {formatBytes(Math.min(dataBlocks, DIRECT_COUNT) * BLOCK_SIZE)})
-                  </span>
+                  <div className="branch-header-badges">
+                    <span className="branch-stats-tag">
+                      {Math.min(dataBlocks, DIRECT_COUNT)} / 12 (
+                      {formatBytes(Math.min(dataBlocks, DIRECT_COUNT) * BLOCK_SIZE)})
+                    </span>
+                  </div>
                 </div>
 
                 <div className="branch-flow-row">
                   {/* Bloque Origen: Inodo Directos */}
                   <div className="diagram-source-block block-inode-pointers">
                     <div className="source-block-title">
-                      <LuFileCode /> Ranuras en Inodo
+                      <LuFileCode /> i_block[0..11]
                     </div>
                     <div className="source-slots-list">
                       {directEntries.map((item, idx) => {
                         if ('isGap' in item) {
                           return (
                             <div key={`direct-gap-${idx}`} className="source-slot-gap font-mono">
-                              ··· {item.count} punteros intermedios ···
+                              ··· {item.count} más ···
                             </div>
                           );
                         }
@@ -380,7 +589,7 @@ export function BlockDiagram({
                             role="button"
                             tabIndex={0}
                           >
-                            <span className="slot-name font-mono">i_block[{item.entryIdx}]</span>
+                            <span className="slot-name font-mono">[{item.entryIdx}]</span>
                             <span className="slot-arrow">➜</span>
                             <span className="slot-target font-mono">{fmtHex(item.physical)}</span>
                           </div>
@@ -389,56 +598,18 @@ export function BlockDiagram({
                     </div>
                   </div>
 
-                  {/* Flechas de conexión SVG / Flex */}
                   <div className="diagram-connectors-bundle">
-                    <div className="connector-label">Puntero directo sin índices intermedios</div>
                     <LuArrowRight className="connector-bundle-icon" />
                   </div>
 
                   {/* Bloques de Datos Físicos Directos */}
-                  <div className="diagram-target-blocks-grid">
-                    {directEntries.map((item, idx) => {
-                      if ('isGap' in item) {
-                        return (
-                          <div key={`direct-block-gap-${idx}`} className="diagram-card-gap">
-                            <span>
-                              ··· [{item.from}..{item.to}]: {item.count} bloques de datos físicos
-                              más ···
-                            </span>
-                          </div>
-                        );
-                      }
-                      return (
-                        <div
-                          key={`direct-data-${item.entryIdx}`}
-                          className={`diagram-card block-card-data ${
-                            item.isActive ? 'is-target-active' : ''
-                          }`}
-                          onClick={() => onSelectLogical(item.logical)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              onSelectLogical(item.logical);
-                            }
-                          }}
-                          role="button"
-                          tabIndex={0}
-                          title={`Clic para inspeccionar bloque lógico L: ${item.logical}`}
-                        >
-                          <div className="card-badge-header badge-data">
-                            <span>DATOS L: {item.logical}</span>
-                            <span className="badge-offset font-mono">
-                              {formatBytes(item.logical * BLOCK_SIZE)}
-                            </span>
-                          </div>
-                          <div className="card-phys-address font-mono">{fmtHex(item.physical)}</div>
-                          <div className="card-data-info">
-                            Hasta 1 lectura a disco (sin caché) · 4 KB
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                  <TargetDataBlocksGrid
+                    entries={directEntries}
+                    keyPrefix="direct"
+                    showGapRange
+                    showCardTitle
+                    onSelectLogical={onSelectLogical}
+                  />
                 </div>
               </section>
             )}
@@ -450,23 +621,25 @@ export function BlockDiagram({
                   <div className="section-title-wrap">
                     <LuLayers className="branch-icon icon-simple" />
                     <h4>
-                      Indirecto Simple: <code>i_block[12]</code> (1.024 punteros · 4 MB)
+                      Indirecto Simple (1 nivel): <code>i_block[12]</code> (1.024 punteros · 4 MB)
                     </h4>
                   </div>
-                  <span className="branch-stats-tag">
-                    {Math.min(dataBlocks - DIRECT_COUNT, PTRS_PER_BLOCK)} / 1.024 bloques en uso
-                  </span>
+                  <div className="branch-header-badges">
+                    <span className="branch-stats-tag">
+                      {fmt(Math.min(dataBlocks - DIRECT_COUNT, PTRS_PER_BLOCK))} / 1.024
+                    </span>
+                  </div>
                 </div>
 
                 <div className="branch-flow-row">
                   {/* Origen: Puntero i_block[12] */}
                   <div className="diagram-source-block">
                     <div className="source-block-title">
-                      <LuFileCode /> Puntero en Inodo
+                      <LuFileCode /> Inodo
                     </div>
                     <div className="source-slots-list">
-                      <div className="source-slot-row active-slot">
-                        <span className="slot-name font-mono">i_block[12]</span>
+                      <div className={`source-slot-row ${isSimpleActive ? 'active-slot' : ''}`}>
+                        <span className="slot-name font-mono">[12]</span>
                         <span className="slot-arrow">➜</span>
                         <span className="slot-target font-mono">
                           {fmtHex(map.node({ branch: 'simple', path: [] }).physical)}
@@ -480,91 +653,27 @@ export function BlockDiagram({
                   </div>
 
                   {/* Bloque de Índices Simple */}
-                  <div className="diagram-index-block-card">
-                    <div className="index-card-header badge-simple">
-                      <div className="index-type-tag">BLOQUE DE ÍNDICES (4 KB)</div>
-                      <div className="index-phys font-mono">
-                        {fmtHex(map.node({ branch: 'simple', path: [] }).physical)}
-                      </div>
-                    </div>
-                    <div className="index-slots-container">
-                      {simpleEntries.map((entry, idx) => {
-                        if ('isGap' in entry) {
-                          return (
-                            <div key={`simple-gap-${idx}`} className="index-gap-row font-mono">
-                              ··· [{entry.from}..{entry.to}]: {entry.count} punteros más ···
-                            </div>
-                          );
-                        }
-                        return (
-                          <div
-                            key={`simple-slot-${entry.entryIdx}`}
-                            className={`index-slot-item ${entry.isActive ? 'active-slot' : ''}`}
-                            onClick={() => onSelectLogical(entry.logical)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' || e.key === ' ') {
-                                e.preventDefault();
-                                onSelectLogical(entry.logical);
-                              }
-                            }}
-                            role="button"
-                            tabIndex={0}
-                          >
-                            <span className="idx-num font-mono">[{entry.entryIdx}]</span>
-                            <span className="idx-arrow">➜</span>
-                            <span className="idx-target font-mono">{fmtHex(entry.physical)}</span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
+                  <IndexBlockCard
+                    title="ÍNDICE N1 (4 KB)"
+                    badgeClass="badge-simple"
+                    physical={map.node({ branch: 'simple', path: [] }).physical}
+                    entries={simpleEntries}
+                    keyPrefix="simple"
+                    gapNoun="punteros más"
+                    arrowLabel="➜"
+                    onSelectLogical={onSelectLogical}
+                  />
 
                   <div className="diagram-connectors-bundle">
                     <LuArrowRight className="connector-bundle-icon" />
                   </div>
 
                   {/* Bloques de Datos del Indirecto Simple */}
-                  <div className="diagram-target-blocks-grid">
-                    {simpleEntries.map((entry, idx) => {
-                      if ('isGap' in entry) {
-                        return (
-                          <div key={`simple-block-gap-${idx}`} className="diagram-card-gap">
-                            <span>··· {entry.count} bloques de datos físicos adicionales ···</span>
-                          </div>
-                        );
-                      }
-                      return (
-                        <div
-                          key={`simple-data-${entry.entryIdx}`}
-                          className={`diagram-card block-card-data ${
-                            entry.isActive ? 'is-target-active' : ''
-                          }`}
-                          onClick={() => onSelectLogical(entry.logical)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              onSelectLogical(entry.logical);
-                            }
-                          }}
-                          role="button"
-                          tabIndex={0}
-                        >
-                          <div className="card-badge-header badge-data">
-                            <span>DATOS L: {entry.logical}</span>
-                            <span className="badge-offset font-mono">
-                              {formatBytes(entry.logical * BLOCK_SIZE)}
-                            </span>
-                          </div>
-                          <div className="card-phys-address font-mono">
-                            {fmtHex(entry.physical)}
-                          </div>
-                          <div className="card-data-info">
-                            Hasta 2 lecturas (N1 + Datos · sin caché)
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                  <TargetDataBlocksGrid
+                    entries={simpleEntries}
+                    keyPrefix="simple"
+                    onSelectLogical={onSelectLogical}
+                  />
                 </div>
               </section>
             )}
@@ -576,13 +685,16 @@ export function BlockDiagram({
                   <div className="section-title-wrap">
                     <LuLayers className="branch-icon icon-double" />
                     <h4>
-                      Indirecto Doble: <code>i_block[13]</code> (1.048.576 punteros · 4 GB)
+                      Indirecto Doble (2 niveles): <code>i_block[13]</code> (1.048.576 punteros · 4
+                      GB)
                     </h4>
                   </div>
-                  <span className="branch-stats-tag">
-                    {fmt(Math.min(dataBlocks - BRANCH_FIRST_LOGICAL.double, PTRS_PER_BLOCK ** 2))}{' '}
-                    bloques en uso
-                  </span>
+                  <div className="branch-header-badges">
+                    <span className="branch-stats-tag">
+                      {fmt(Math.min(dataBlocks - BRANCH_FIRST_LOGICAL.double, PTRS_PER_BLOCK ** 2))}{' '}
+                      bloques
+                    </span>
+                  </div>
                 </div>
 
                 <div className="branch-flow-row flow-multi-tier">
@@ -590,7 +702,7 @@ export function BlockDiagram({
                   <div className="diagram-source-block">
                     <div className="source-block-title">i_block[13]</div>
                     <div className="source-slots-list">
-                      <div className="source-slot-row active-slot">
+                      <div className={`source-slot-row ${isDoubleActive ? 'active-slot' : ''}`}>
                         <span className="slot-name font-mono">[13]</span>
                         <span className="slot-arrow">➜</span>
                         <span className="slot-target font-mono">
@@ -605,121 +717,44 @@ export function BlockDiagram({
                   </div>
 
                   {/* Nivel 1: Bloque de Índices N1 */}
-                  <div className="diagram-index-block-card">
-                    <div className="index-card-header badge-double">
-                      <div className="index-type-tag">ÍNDICE N1 (Doble)</div>
-                      <div className="index-phys font-mono">
-                        {fmtHex(doubleInfo.l1Node.physical)}
-                      </div>
-                    </div>
-                    <div className="index-slots-container">
-                      <div className="index-slot-item active-slot">
-                        <span className="idx-num font-mono">[{doubleInfo.activeL1}]</span>
-                        <span className="idx-arrow">➜ N2:</span>
-                        <span className="idx-target font-mono">
-                          {fmtHex(doubleInfo.l2Node.physical)}
-                        </span>
-                      </div>
-                      {doubleInfo.l1Count > 1 && (
-                        <div className="index-gap-row font-mono">
-                          ··· {doubleInfo.l1Count - 1} subtablas N2 más asignadas ···
-                        </div>
-                      )}
-                    </div>
-                  </div>
+                  <IndexBlockCard
+                    title="ÍNDICE N1 (Doble)"
+                    badgeClass="badge-double"
+                    physical={doubleInfo.l1Node.physical}
+                    entries={doubleInfo.l1Entries}
+                    keyPrefix="double-l1"
+                    gapNoun="subtablas N2"
+                    arrowLabel="➜ N2:"
+                    slotTitlePrefix="Subtabla N2"
+                    onSelectLogical={onSelectLogical}
+                  />
 
                   <div className="diagram-connectors-bundle">
                     <LuArrowRight className="connector-bundle-icon" />
                   </div>
 
                   {/* Nivel 2: Bloque de Índices N2 */}
-                  <div className="diagram-index-block-card">
-                    <div className="index-card-header badge-double">
-                      <div className="index-type-tag">
-                        ÍNDICE N2 (Subtabla [{doubleInfo.activeL1}])
-                      </div>
-                      <div className="index-phys font-mono">
-                        {fmtHex(doubleInfo.l2Node.physical)}
-                      </div>
-                    </div>
-                    <div className="index-slots-container">
-                      {doubleInfo.l2Entries.map((entry, idx) => {
-                        if ('isGap' in entry) {
-                          return (
-                            <div key={`double-gap-${idx}`} className="index-gap-row font-mono">
-                              ··· {entry.count} punteros intermedios ···
-                            </div>
-                          );
-                        }
-                        return (
-                          <div
-                            key={`double-slot-${entry.entryIdx}`}
-                            className={`index-slot-item ${entry.isActive ? 'active-slot' : ''}`}
-                            onClick={() => onSelectLogical(entry.logical)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' || e.key === ' ') {
-                                e.preventDefault();
-                                onSelectLogical(entry.logical);
-                              }
-                            }}
-                            role="button"
-                            tabIndex={0}
-                          >
-                            <span className="idx-num font-mono">[{entry.entryIdx}]</span>
-                            <span className="idx-arrow">➜</span>
-                            <span className="idx-target font-mono">{fmtHex(entry.physical)}</span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
+                  <IndexBlockCard
+                    title={`ÍNDICE N2 (Subtabla [${doubleInfo.activeL1}])`}
+                    badgeClass="badge-double"
+                    physical={doubleInfo.l2Node.physical}
+                    entries={doubleInfo.l2Entries}
+                    keyPrefix="double"
+                    gapNoun="punteros a datos"
+                    arrowLabel="➜"
+                    onSelectLogical={onSelectLogical}
+                  />
 
                   <div className="diagram-connectors-bundle">
                     <LuArrowRight className="connector-bundle-icon" />
                   </div>
 
                   {/* Bloques de Datos */}
-                  <div className="diagram-target-blocks-grid">
-                    {doubleInfo.l2Entries.map((entry, idx) => {
-                      if ('isGap' in entry) {
-                        return (
-                          <div key={`double-data-gap-${idx}`} className="diagram-card-gap">
-                            <span>··· {entry.count} bloques de datos físicos ···</span>
-                          </div>
-                        );
-                      }
-                      return (
-                        <div
-                          key={`double-data-${entry.entryIdx}`}
-                          className={`diagram-card block-card-data ${
-                            entry.isActive ? 'is-target-active' : ''
-                          }`}
-                          onClick={() => onSelectLogical(entry.logical)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              onSelectLogical(entry.logical);
-                            }
-                          }}
-                          role="button"
-                          tabIndex={0}
-                        >
-                          <div className="card-badge-header badge-data">
-                            <span>DATOS L: {entry.logical}</span>
-                            <span className="badge-offset font-mono">
-                              {formatBytes(entry.logical * BLOCK_SIZE)}
-                            </span>
-                          </div>
-                          <div className="card-phys-address font-mono">
-                            {fmtHex(entry.physical)}
-                          </div>
-                          <div className="card-data-info">
-                            Hasta 3 lecturas (N1 + N2 + Datos · sin caché)
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                  <TargetDataBlocksGrid
+                    entries={doubleInfo.l2Entries}
+                    keyPrefix="double"
+                    onSelectLogical={onSelectLogical}
+                  />
                 </div>
               </section>
             )}
@@ -731,13 +766,15 @@ export function BlockDiagram({
                   <div className="section-title-wrap">
                     <LuLayers className="branch-icon icon-triple" />
                     <h4>
-                      Indirecto Triple: <code>i_block[14]</code> (~1.074 mil millones de bloques · 4
-                      TB)
+                      Indirecto Triple (3 niveles): <code>i_block[14]</code> (~1.074 mil millones ·
+                      4 TB)
                     </h4>
                   </div>
-                  <span className="branch-stats-tag">
-                    {fmt(Math.max(0, dataBlocks - BRANCH_FIRST_LOGICAL.triple))} bloques en uso
-                  </span>
+                  <div className="branch-header-badges">
+                    <span className="branch-stats-tag">
+                      {fmt(Math.max(0, dataBlocks - BRANCH_FIRST_LOGICAL.triple))} bloques
+                    </span>
+                  </div>
                 </div>
 
                 <div className="branch-flow-row flow-multi-tier">
@@ -745,7 +782,7 @@ export function BlockDiagram({
                   <div className="diagram-source-block">
                     <div className="source-block-title">i_block[14]</div>
                     <div className="source-slots-list">
-                      <div className="source-slot-row active-slot">
+                      <div className={`source-slot-row ${isTripleActive ? 'active-slot' : ''}`}>
                         <span className="slot-name font-mono">[14]</span>
                         <span className="slot-arrow">➜</span>
                         <span className="slot-target font-mono">
@@ -760,151 +797,61 @@ export function BlockDiagram({
                   </div>
 
                   {/* Nivel 1 */}
-                  <div className="diagram-index-block-card">
-                    <div className="index-card-header badge-triple">
-                      <div className="index-type-tag">ÍNDICE N1 (Triple)</div>
-                      <div className="index-phys font-mono">
-                        {fmtHex(tripleInfo.l1Node.physical)}
-                      </div>
-                    </div>
-                    <div className="index-slots-container">
-                      <div className="index-slot-item active-slot">
-                        <span className="idx-num font-mono">[{tripleInfo.activeL1}]</span>
-                        <span className="idx-arrow">➜ N2</span>
-                        <span className="idx-target font-mono">
-                          {fmtHex(tripleInfo.l2Node.physical)}
-                        </span>
-                      </div>
-                      {tripleInfo.l1Count > 1 && (
-                        <div className="index-gap-row font-mono">
-                          ··· {fmt(tripleInfo.l1Count - 1)} subtablas N2 más asignadas ···
-                        </div>
-                      )}
-                    </div>
-                  </div>
+                  <IndexBlockCard
+                    title="ÍNDICE N1 (Triple)"
+                    badgeClass="badge-triple"
+                    physical={tripleInfo.l1Node.physical}
+                    entries={tripleInfo.l1Entries}
+                    keyPrefix="triple-l1"
+                    gapNoun="subtablas N2"
+                    arrowLabel="➜ N2:"
+                    slotTitlePrefix="Subtabla N2"
+                    onSelectLogical={onSelectLogical}
+                  />
 
                   <div className="diagram-connectors-bundle">
                     <LuArrowRight className="connector-bundle-icon" />
                   </div>
 
                   {/* Nivel 2 */}
-                  <div className="diagram-index-block-card">
-                    <div className="index-card-header badge-triple">
-                      <div className="index-type-tag">
-                        ÍNDICE N2 (Subtabla [{tripleInfo.activeL1}])
-                      </div>
-                      <div className="index-phys font-mono">
-                        {fmtHex(tripleInfo.l2Node.physical)}
-                      </div>
-                    </div>
-                    <div className="index-slots-container">
-                      <div className="index-slot-item active-slot">
-                        <span className="idx-num font-mono">[{tripleInfo.activeL2}]</span>
-                        <span className="idx-arrow">➜ N3</span>
-                        <span className="idx-target font-mono">
-                          {fmtHex(tripleInfo.l3Node.physical)}
-                        </span>
-                      </div>
-                      {tripleInfo.l2Count > 1 && (
-                        <div className="index-gap-row font-mono">
-                          ··· {fmt(tripleInfo.l2Count - 1)} subtablas N3 más asignadas ···
-                        </div>
-                      )}
-                    </div>
-                  </div>
+                  <IndexBlockCard
+                    title={`ÍNDICE N2 (Subtabla [${tripleInfo.activeL1}])`}
+                    badgeClass="badge-triple"
+                    physical={tripleInfo.l2Node.physical}
+                    entries={tripleInfo.l2Entries}
+                    keyPrefix="triple-l2"
+                    gapNoun="subtablas N3"
+                    arrowLabel="➜ N3:"
+                    slotTitlePrefix="Subtabla N3"
+                    onSelectLogical={onSelectLogical}
+                  />
 
                   <div className="diagram-connectors-bundle">
                     <LuArrowRight className="connector-bundle-icon" />
                   </div>
 
                   {/* Nivel 3 */}
-                  <div className="diagram-index-block-card">
-                    <div className="index-card-header badge-triple">
-                      <div className="index-type-tag">
-                        ÍNDICE N3 (Subtabla [{tripleInfo.activeL2}])
-                      </div>
-                      <div className="index-phys font-mono">
-                        {fmtHex(tripleInfo.l3Node.physical)}
-                      </div>
-                    </div>
-                    <div className="index-slots-container">
-                      {tripleInfo.l3Entries.map((entry, idx) => {
-                        if ('isGap' in entry) {
-                          return (
-                            <div key={`triple-gap-${idx}`} className="index-gap-row font-mono">
-                              ··· {entry.count} punteros más ···
-                            </div>
-                          );
-                        }
-                        return (
-                          <div
-                            key={`triple-slot-${entry.entryIdx}`}
-                            className={`index-slot-item ${entry.isActive ? 'active-slot' : ''}`}
-                            onClick={() => onSelectLogical(entry.logical)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' || e.key === ' ') {
-                                e.preventDefault();
-                                onSelectLogical(entry.logical);
-                              }
-                            }}
-                            role="button"
-                            tabIndex={0}
-                          >
-                            <span className="idx-num font-mono">[{entry.entryIdx}]</span>
-                            <span className="idx-arrow">➜</span>
-                            <span className="idx-target font-mono">{fmtHex(entry.physical)}</span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
+                  <IndexBlockCard
+                    title={`ÍNDICE N3 (Subtabla [${tripleInfo.activeL2}])`}
+                    badgeClass="badge-triple"
+                    physical={tripleInfo.l3Node.physical}
+                    entries={tripleInfo.l3Entries}
+                    keyPrefix="triple"
+                    gapNoun="punteros a datos"
+                    arrowLabel="➜"
+                    onSelectLogical={onSelectLogical}
+                  />
 
                   <div className="diagram-connectors-bundle">
                     <LuArrowRight className="connector-bundle-icon" />
                   </div>
 
                   {/* Bloques de Datos */}
-                  <div className="diagram-target-blocks-grid">
-                    {tripleInfo.l3Entries.map((entry, idx) => {
-                      if ('isGap' in entry) {
-                        return (
-                          <div key={`triple-data-gap-${idx}`} className="diagram-card-gap">
-                            <span>··· {entry.count} bloques de datos físicos ···</span>
-                          </div>
-                        );
-                      }
-                      return (
-                        <div
-                          key={`triple-data-${entry.entryIdx}`}
-                          className={`diagram-card block-card-data ${
-                            entry.isActive ? 'is-target-active' : ''
-                          }`}
-                          onClick={() => onSelectLogical(entry.logical)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              onSelectLogical(entry.logical);
-                            }
-                          }}
-                          role="button"
-                          tabIndex={0}
-                        >
-                          <div className="card-badge-header badge-data">
-                            <span>DATOS L: {entry.logical}</span>
-                            <span className="badge-offset font-mono">
-                              {formatBytes(entry.logical * BLOCK_SIZE)}
-                            </span>
-                          </div>
-                          <div className="card-phys-address font-mono">
-                            {fmtHex(entry.physical)}
-                          </div>
-                          <div className="card-data-info">
-                            Hasta 4 lecturas (N1 + N2 + N3 + Datos · sin caché)
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                  <TargetDataBlocksGrid
+                    entries={tripleInfo.l3Entries}
+                    keyPrefix="triple"
+                    onSelectLogical={onSelectLogical}
+                  />
                 </div>
               </section>
             )}
