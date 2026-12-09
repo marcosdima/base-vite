@@ -1,35 +1,36 @@
-import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
-import {
-  CommandInput,
-  InputForm,
-  LineWrapper,
-  PromptText,
-  TerminalBody,
-  TerminalContainer,
-  TerminalControls,
-  TerminalHeader,
-  TerminalTitle,
-  WindowDot,
-} from './Terminal.styles';
+import React, {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from 'react';
+import './Terminal.css';
 import type {
   TerminalCommandDefinition,
   TerminalContext,
+  TerminalHandle,
   TerminalLine,
   TerminalLineType,
   TerminalProps,
 } from './Terminal.types';
 
-export function Terminal({
-  title = 'Terminal',
-  welcomeMessage = 'Welcome to the interactive terminal. Type "help" to see available commands.',
-  prompt = 'user@system:~$ ',
-  height,
-  maxHeight,
-  commands = {},
-  onCommand,
-  autoFocus = true,
-  className,
-}: TerminalProps) {
+export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Terminal(
+  {
+    title = 'Terminal',
+    welcomeMessage = 'Welcome to the interactive terminal. Type "help" to see available commands.',
+    prompt = 'user@system:~$ ',
+    height,
+    maxHeight,
+    commands = {},
+    onCommand,
+    autoFocus = true,
+    className,
+  },
+  ref,
+) {
   const instanceId = useId();
   const [lines, setLines] = useState<TerminalLine[]>(() =>
     welcomeMessage
@@ -50,14 +51,12 @@ export function Terminal({
   const bodyRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Auto-scroll to bottom on output change
   useEffect(() => {
     if (bodyRef.current) {
       bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
     }
   }, [lines]);
 
-  // Auto-focus input
   useEffect(() => {
     if (autoFocus && inputRef.current) {
       inputRef.current.focus();
@@ -82,51 +81,106 @@ export function Terminal({
 
   const getHistory = useCallback(() => history, [history]);
 
-  // Built-in standard commands
-  const builtInCommands: Record<string, TerminalCommandDefinition> = {
-    help: {
-      description: 'List all available commands and their usage',
-      handler: () => {
-        print('Available commands:', 'info');
-        const allCommands = { ...builtInCommands, ...commands };
-        Object.entries(allCommands).forEach(([name, def]) => {
-          const usage = def.usage ? ` ${def.usage}` : '';
-          print(`  ${name.padEnd(14)}${usage.padEnd(20)} - ${def.description}`, 'muted');
-        });
+  const builtInCommands = React.useMemo<Record<string, TerminalCommandDefinition>>(
+    () => ({
+      help: {
+        description: 'List all available commands and their usage',
+        handler: () => {
+          print('Available commands:', 'info');
+          const allCommands = { ...builtInCommands, ...commands };
+          Object.entries(allCommands).forEach(([name, def]) => {
+            const usage = def.usage ? ` ${def.usage}` : '';
+            print(`  ${name.padEnd(14)}${usage.padEnd(20)} - ${def.description}`, 'muted');
+          });
+        },
       },
-    },
-    clear: {
-      description: 'Clear the terminal output',
-      handler: () => {
-        clear();
+      clear: {
+        description: 'Clear the terminal output',
+        handler: () => {
+          clear();
+        },
       },
-    },
-    echo: {
-      description: 'Print arguments to the terminal',
-      usage: '<text>',
-      handler: (args) => {
-        print(args.join(' '));
+      echo: {
+        description: 'Print arguments to the terminal',
+        usage: '<text>',
+        handler: (args) => {
+          print(args.join(' '));
+        },
       },
-    },
-    history: {
-      description: 'Show recent command history',
-      handler: () => {
-        if (history.length === 0) {
-          print('History is empty.', 'muted');
-          return;
+      history: {
+        description: 'Show recent command history',
+        handler: () => {
+          if (history.length === 0) {
+            print('History is empty.', 'muted');
+            return;
+          }
+          history.forEach((cmd, idx) => {
+            print(`  ${(idx + 1).toString().padStart(3, ' ')}  ${cmd}`);
+          });
+        },
+      },
+      date: {
+        description: 'Display the current date and time',
+        handler: () => {
+          print(new Date().toString());
+        },
+      },
+    }),
+    [clear, commands, history, print],
+  );
+
+  const executeCommand = useCallback(
+    async (raw: string) => {
+      const trimmed = raw.trim();
+
+      print(`${prompt}${raw}`, 'input');
+      setInputVal('');
+      setHistoryIndex(null);
+
+      if (!trimmed) return;
+
+      setHistory((prev) => [...prev, trimmed]);
+
+      const parts = trimmed.split(/\s+/);
+      const cmdName = parts[0]?.toLowerCase() ?? '';
+      const args = parts.slice(1);
+
+      const context: TerminalContext = { print, clear, getHistory };
+
+      if (cmdName in commands) {
+        const handler = commands[cmdName]?.handler;
+        if (handler) {
+          await handler(args, context, trimmed);
         }
-        history.forEach((cmd, idx) => {
-          print(`  ${(idx + 1).toString().padStart(3, ' ')}  ${cmd}`);
-        });
-      },
+        return;
+      }
+
+      if (cmdName in builtInCommands) {
+        const handler = builtInCommands[cmdName]?.handler;
+        if (handler) {
+          await handler(args, context, trimmed);
+        }
+        return;
+      }
+
+      if (onCommand) {
+        await onCommand(trimmed, print, clear);
+        return;
+      }
+
+      print(`command not found: ${cmdName}. Type "help" for a list of commands.`, 'error');
     },
-    date: {
-      description: 'Display the current date and time',
-      handler: () => {
-        print(new Date().toString());
-      },
-    },
-  };
+    [prompt, commands, builtInCommands, onCommand, print, clear, getHistory],
+  );
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      executeCommand,
+      focus: () => inputRef.current?.focus(),
+    }),
+    [executeCommand],
+  );
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'ArrowUp') {
@@ -151,80 +205,51 @@ export function Terminal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const raw = inputVal;
-    const trimmed = raw.trim();
-
-    // Print command line
-    print(`${prompt}${raw}`, 'input');
-    setInputVal('');
-    setHistoryIndex(null);
-
-    if (!trimmed) return;
-
-    // Append to history
-    setHistory((prev) => [...prev, trimmed]);
-
-    const parts = trimmed.split(/\s+/);
-    const cmdName = parts[0]?.toLowerCase() ?? '';
-    const args = parts.slice(1);
-
-    const context: TerminalContext = { print, clear, getHistory };
-
-    if (cmdName in builtInCommands) {
-      const handler = builtInCommands[cmdName]?.handler;
-      if (handler) {
-        await handler(args, context, trimmed);
-      }
-      return;
-    }
-
-    if (cmdName in commands) {
-      const handler = commands[cmdName]?.handler;
-      if (handler) {
-        await handler(args, context, trimmed);
-      }
-      return;
-    }
-
-    if (onCommand) {
-      await onCommand(trimmed, print, clear);
-      return;
-    }
-
-    print(`command not found: ${cmdName}. Type "help" for a list of commands.`, 'error');
+    await executeCommand(inputVal);
   };
 
   return (
-    <TerminalContainer
-      className={className}
+    <div
+      className={`ui-terminal-container ${className ?? ''}`.trim()}
+      role="presentation"
       onClick={() => inputRef.current?.focus()}
       data-testid="terminal-container"
     >
-      <TerminalHeader>
-        <TerminalControls>
-          <WindowDot $color="red" aria-hidden="true" />
-          <WindowDot $color="yellow" aria-hidden="true" />
-          <WindowDot $color="green" aria-hidden="true" />
-        </TerminalControls>
-        <TerminalTitle>{title}</TerminalTitle>
-        <div style={{ width: 44 }} />
-      </TerminalHeader>
+      <div className="ui-terminal-header">
+        <div className="ui-terminal-controls">
+          <span className="ui-terminal-dot ui-terminal-dot--red" aria-hidden="true" />
+          <span className="ui-terminal-dot ui-terminal-dot--yellow" aria-hidden="true" />
+          <span className="ui-terminal-dot ui-terminal-dot--green" aria-hidden="true" />
+        </div>
+        <div className="ui-terminal-title">{title}</div>
+        <div className="ui-terminal-header-spacer" />
+      </div>
 
-      <TerminalBody ref={bodyRef} $height={height} $maxHeight={maxHeight} tabIndex={0}>
+      <div
+        ref={bodyRef}
+        className="ui-terminal-body"
+        style={
+          {
+            '--terminal-height': height ?? '380px',
+            '--terminal-max-height': maxHeight ?? (height ? 'none' : '600px'),
+          } as React.CSSProperties
+        }
+      >
         {lines.map((line) => (
-          <LineWrapper
+          <div
             key={line.id}
-            $type={line.type}
+            className={`ui-terminal-line ui-terminal-line--${line.type}`}
             role={line.type === 'error' ? 'alert' : undefined}
           >
             {line.text}
-          </LineWrapper>
+          </div>
         ))}
 
-        <InputForm onSubmit={handleSubmit}>
-          <PromptText>{prompt}</PromptText>
-          <CommandInput
+        <form className="ui-terminal-form" onSubmit={handleSubmit}>
+          <span className="ui-terminal-prompt">{prompt}</span>
+          <input
             ref={inputRef}
+            className="ui-terminal-input"
             type="text"
             value={inputVal}
             onChange={(e) => setInputVal(e.target.value)}
@@ -233,10 +258,10 @@ export function Terminal({
             autoComplete="off"
             spellCheck="false"
           />
-        </InputForm>
-      </TerminalBody>
-    </TerminalContainer>
+        </form>
+      </div>
+    </div>
   );
-}
+});
 
 export * from './Terminal.types';

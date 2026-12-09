@@ -10,9 +10,12 @@ import {
   normalizePath,
   readFile,
   readlink,
+  resolveDirectory,
   stat,
   symlink,
+  touchFile,
   unlink,
+  writeFile,
 } from './filesystem';
 import { createSeedFilesystem } from './seed';
 
@@ -156,5 +159,33 @@ describe('filesystem operations', () => {
     expect(stat(fs, '/home/dev/empty-dir')).toBeDefined();
     expect(unlink(fs, '/home/dev/empty-dir')).toBe(true);
     expect(stat(fs, '/home/dev/empty-dir')).toBeUndefined();
+  });
+
+  it('should follow symlinks when resolving directories and reading files', () => {
+    const fs = createSeedFilesystem();
+
+    expect(resolveDirectory(fs, '/home/dev', 'current')).toBe('/home/dev/projects');
+    expect(readFile(fs, '/home/dev/current/app.log')).toBe('boot ok\n');
+  });
+
+  it('should guard against symlink loops', () => {
+    const fs = createSeedFilesystem();
+    symlink(fs, '/home/dev/loop-a', '/home/dev/loop-b');
+    symlink(fs, '/home/dev/loop-b', '/home/dev/loop-a');
+
+    expect(resolveDirectory(fs, '/home/dev', 'loop-a')).toBeUndefined();
+    expect(readFile(fs, '/home/dev/loop-a')).toBeUndefined();
+  });
+
+  it('should update size, blocks, and timestamps when writing or touching files', () => {
+    const fs = createSeedFilesystem();
+    const created = touchFile(fs, '/home/dev/draft.txt');
+    expect(created?.size).toBe(0);
+    expect(created?.blocks).toBe(0);
+
+    expect(writeFile(fs, '/home/dev/draft.txt', 'hola')).toBe(true);
+    const after = stat(fs, '/home/dev/draft.txt');
+    expect(after?.size).toBe(4);
+    expect(after?.blocks).toBe(8);
   });
 });

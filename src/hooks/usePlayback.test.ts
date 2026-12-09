@@ -1,5 +1,5 @@
+import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePlayback } from './usePlayback';
 
 describe('usePlayback', () => {
@@ -58,5 +58,26 @@ describe('usePlayback', () => {
     act(() => result.current.togglePlay());
     expect(result.current.stepIndex).toBe(0);
     expect(result.current.isPlaying).toBe(true);
+  });
+
+  it('invokes the latest onAutoStep callback without restarting the timer', () => {
+    const spy = vi.fn();
+    const { result, rerender } = renderHook(
+      ({ count }) =>
+        usePlayback({
+          totalSteps: 3,
+          initialSpeed: 500,
+          onAutoStep: () => spy(count),
+        }),
+      { initialProps: { count: 1 } },
+    );
+
+    act(() => result.current.togglePlay());
+    rerender({ count: 2 });
+
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(spy).toHaveBeenCalledWith(2);
   });
 });

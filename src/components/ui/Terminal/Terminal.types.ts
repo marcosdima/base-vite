@@ -26,6 +26,11 @@ export interface TerminalCommandDefinition {
   handler: TerminalCommandHandler;
 }
 
+export interface TerminalHandle {
+  executeCommand: (command: string) => Promise<void>;
+  focus: () => void;
+}
+
 export interface TerminalProps {
   /** Title shown on the terminal window titlebar */
   title?: string;

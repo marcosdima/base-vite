@@ -1,9 +1,21 @@
-import { fireEvent, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, fireEvent, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '../test/render';
 import { ProcessesPage } from './ProcessesPage';
 
+function advanceFrames(totalMs: number, stepMs = 20) {
+  const iterations = Math.ceil(totalMs / stepMs);
+  for (let i = 0; i < iterations; i += 1) {
+    act(() => {
+      vi.advanceTimersByTime(stepMs);
+    });
+  }
+}
+
 describe('ProcessesPage', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
   it('renders all 5 process lifecycle nodes and narration bar', () => {
     render(<ProcessesPage />);
 
@@ -171,29 +183,53 @@ describe('ProcessesPage', () => {
     expect(document.getElementById('context-switch-modal')).not.toBeInTheDocument();
   });
 
-  it('renders the Gantt Chart Panel and dynamically computes metrics as steps advance', () => {
+  it('shows CPU trabajando... while filling RUNNING border, accelerates on forced step, and updates Gantt modal', () => {
+    vi.useFakeTimers();
     render(<ProcessesPage />);
 
+    expect(document.getElementById('gantt-modal')).not.toBeInTheDocument();
+
+    const stepBtn = document.getElementById('btn-step')!;
+    fireEvent.click(stepBtn); // Step 1: admit
+    fireEvent.click(stepBtn); // Step 2: dispatch P1
+
+    // Step 3 has a CPU tick: enters "CPU trabajando..." with filling border on #node-RUNNING
+    fireEvent.click(stepBtn);
+    expect(screen.getByText('CPU trabajando...')).toBeInTheDocument();
+    expect(document.getElementById('node-RUNNING')).toHaveClass('is-cpu-filling');
+
+    // Forcing next step accelerates the border fill so it finishes quickly (< 250ms)
+    fireEvent.click(stepBtn);
+    advanceFrames(240);
+    expect(screen.queryByText('CPU trabajando...')).not.toBeInTheDocument();
+    expect(screen.getByText(/FCFS · Bloqueo de P1/i)).toBeInTheDocument();
+
+    fireEvent.click(stepBtn); // Step 4: dispatch P2
+    expect(document.getElementById('btn-open-context-switch')).toHaveClass('is-highlighted');
+
+    const openGanttBtn = document.getElementById('btn-open-gantt')!;
+    fireEvent.click(openGanttBtn);
     const ganttPanel = document.getElementById('gantt-panel')!;
     expect(ganttPanel).toBeInTheDocument();
     expect(
       within(ganttPanel).getByText(/Gráfica de Gantt y Métricas de Planificación/i),
     ).toBeInTheDocument();
+    expect(within(ganttPanel).queryByText(/Utilización CPU/i)).not.toBeInTheDocument();
     expect(within(ganttPanel).getByText(/Desglose Analítico de Procesos/i)).toBeInTheDocument();
-
-    // Step forward 4 times in FCFS demo
-    const stepBtn = document.getElementById('btn-step')!;
-    fireEvent.click(stepBtn); // Step 1: admit
-    fireEvent.click(stepBtn); // Step 2: dispatch P1
-    fireEvent.click(stepBtn); // Step 3: tick 1 + io_wait P1
-    fireEvent.click(stepBtn); // Step 4: dispatch P2
-
-    // Now P1 has executed 1 tick
-    expect(within(ganttPanel).getByText(/Reloj actual:/i)).toBeInTheDocument();
+    expect(within(ganttPanel).getByText(/1 ticks/i)).toBeInTheDocument();
     expect(within(ganttPanel).getAllByText(/P1/i).length).toBeGreaterThanOrEqual(1);
+
+    fireEvent.click(document.getElementById('btn-close-gantt')!);
+    expect(document.getElementById('gantt-modal')).not.toBeInTheDocument();
+
+    fireEvent.click(openGanttBtn);
+    expect(document.getElementById('gantt-modal')).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(document.getElementById('gantt-modal')).not.toBeInTheDocument();
   });
 
-  it('supports SRTF scheduler, Course Presets menu, and updated Theory modal tabs', () => {
+  it('supports SRTF scheduler, Course Presets menu, and suggests Gantt modal on completion', () => {
+    vi.useFakeTimers();
     render(<ProcessesPage />);
 
     // Switch to SRTF chip
@@ -206,9 +242,32 @@ describe('ProcessesPage', () => {
     const convoyOption = screen.getByRole('menuitem', { name: /Efecto Convoy \(24, 3, 3\)/i });
     fireEvent.click(convoyOption);
 
-    // Preset jumps to completed state showing 17t average wait in Gantt
-    const ganttPanel = document.getElementById('gantt-panel')!;
-    expect(within(ganttPanel).getAllByText(/17t/i).length).toBeGreaterThanOrEqual(1);
+    // Preset starts from step 0 (not already finished)
+    expect(screen.getByText(/Preset Cátedra · Efecto Convoy/i)).toBeInTheDocument();
+    expect(document.getElementById('btn-open-gantt')).not.toHaveClass('is-suggested');
+
+    fireEvent.click(document.getElementById('btn-open-gantt')!);
+    expect(
+      within(document.getElementById('gantt-panel')!).getByText(/0 ticks/i),
+    ).toBeInTheDocument();
+    fireEvent.click(document.getElementById('btn-close-gantt')!);
+
+    // Advance through all remaining 7 steps (accelerating CPU work steps) to finish the preset
+    const stepBtn = document.getElementById('btn-step')!;
+    for (let i = 0; i < 7; i += 1) {
+      fireEvent.click(stepBtn);
+      if (screen.queryByText(/CPU trabajando\.\.\./i)) {
+        fireEvent.click(stepBtn);
+        advanceFrames(260);
+      }
+    }
+
+    const openGanttAfterBtn = document.getElementById('btn-open-gantt')!;
+    expect(openGanttAfterBtn).toHaveClass('is-suggested');
+    fireEvent.click(openGanttAfterBtn);
+    expect(
+      within(document.getElementById('gantt-panel')!).getAllByText(/17t/i).length,
+    ).toBeGreaterThanOrEqual(1);
 
     // Open Theory modal and verify Fundamentos tab + formula
     fireEvent.click(document.getElementById('btn-open-theory')!);
@@ -218,5 +277,16 @@ describe('ProcessesPage', () => {
     expect(
       within(dialog).getByText(/Los 5 Criterios de Optimización Formales/i),
     ).toBeInTheDocument();
+  });
+
+  it('supports embedded mode with initialPresetId and hides general selectors', () => {
+    render(<ProcessesPage embedded initialPresetId="convoy-fcfs" showGanttButton />);
+
+    expect(screen.getByText(/Preset Cátedra · Efecto Convoy/i)).toBeInTheDocument();
+    expect(document.querySelector('.footer-scheduler-bar')).not.toBeInTheDocument();
+    expect(document.querySelector('.speed-segmented-control')).not.toBeInTheDocument();
+    expect(document.getElementById('btn-open-gantt')).toBeInTheDocument();
+    expect(document.getElementById('btn-open-theory')).not.toBeInTheDocument();
+    expect(document.getElementById('btn-step')).toBeInTheDocument();
   });
 });

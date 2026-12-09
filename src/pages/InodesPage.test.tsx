@@ -10,7 +10,7 @@ describe('InodesPage', () => {
     // Compact header toolbar context
     expect(screen.getByText(/documento\.dat/i)).toBeInTheDocument();
     expect(screen.getAllByText(/Inodo #24581/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/UNIX \/ Ext4 · 4 KB/i)).toBeInTheDocument();
+    expect(screen.getByText(/Esquema UNIX · 4 KB/i)).toBeInTheDocument();
 
     // Block Diagram panel (initially empty with NULL pointers and direct CTAs)
     expect(screen.getByText(/Diagrama de Bloques/i)).toBeInTheDocument();
@@ -182,5 +182,21 @@ describe('InodesPage', () => {
     const allTabBtn = screen.getByRole('tab', { name: /^Todas$/i });
     expect(allTabBtn).toHaveClass('active');
     expect(screen.getByText(/Punteros Directos:/i)).toBeInTheDocument();
+  });
+
+  it('supports embedded mode with initialBlocks and hides general size controls', () => {
+    render(
+      <InodesPage
+        embedded
+        initialBlocks={13}
+        initialSelectedLogical={12}
+        initialDiagramTab="simple"
+      />,
+    );
+
+    expect(document.querySelector('.inode-loading-toolbar')).not.toBeInTheDocument();
+    expect(document.querySelector('.side-column')).not.toBeInTheDocument();
+    expect(document.getElementById('ptr-indirect-1')).toHaveClass('stack-indirect-1');
+    expect(screen.getByRole('tab', { name: /Ind\. Simple \[12\]/i })).toHaveClass('active');
   });
 });

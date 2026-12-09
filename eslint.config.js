@@ -12,7 +12,6 @@ const languageOptions = {
   globals: {
     ...globals.browser,
     ...globals.node,
-    __APP_ENV__: 'readonly',
   },
   parserOptions: {
     ecmaVersion: 'latest',
@@ -40,7 +39,7 @@ const sharedRules = {
 
 export default tseslint.config(
   {
-    ignores: ['dist/', 'node_modules/', 'pnpm-lock.yaml', 'django-code/'],
+    ignores: ['dist/', 'node_modules/', 'pnpm-lock.yaml'],
   },
 
   // ── JavaScript / JSX ────────────────────────────────────────────────
@@ -82,11 +81,6 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': [
         'warn',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
-      ],
-      // Permite `interface DefaultTheme extends Theme {}` para augmentar styled-components.
-      '@typescript-eslint/no-empty-object-type': [
-        'error',
-        { allowInterfaces: 'with-single-extends' },
       ],
     },
     settings: {

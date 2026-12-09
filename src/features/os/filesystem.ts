@@ -13,6 +13,14 @@ import {
 export const ROOT_PATH = '/';
 export const VFS_BLOCK_SIZE = 4096;
 export const SECTORS_PER_BLOCK = VFS_BLOCK_SIZE / 512; // 8 sectores de 512 B por bloque de 4 KB
+const MAX_SYMLINK_HOPS = 8;
+
+function byteLength(text: string): number {
+  if (typeof TextEncoder !== 'undefined') {
+    return new TextEncoder().encode(text).length;
+  }
+  return text.length;
+}
 
 /** Calcula los sectores de 512 B asignados en bloques enteros de 4 KB (fragmentación interna). */
 export function sectorsForBytes(bytes: number): number {
@@ -136,7 +144,50 @@ export function resolvePath(fs: Filesystem, path: string): number | undefined {
   return findEntry(fs, path)?.inodeNumber;
 }
 
-/** Metadatos (inodo) de un path, si existe. */
+/**
+ * Resuelve enlaces simbólicos a lo largo de un path (incluyendo directorios intermedios).
+ * Mantiene protección contra ciclos mediante un máximo de saltos.
+ */
+export function followPath(fs: Filesystem, path: string, hops = 0): string | undefined {
+  if (hops > MAX_SYMLINK_HOPS) {
+    return undefined;
+  }
+
+  const normalized = normalizePath(path);
+  if (normalized === ROOT_PATH) {
+    return ROOT_PATH;
+  }
+
+  const segments = normalized.split('/').filter(Boolean);
+  let current = ROOT_PATH;
+
+  for (let i = 0; i < segments.length; i += 1) {
+    const candidate = joinPath(current, segments[i]!);
+    const inode = stat(fs, candidate);
+
+    if (!inode) {
+      return undefined;
+    }
+
+    if (getFileType(inode.mode) === 'symlink') {
+      const target = fs.links[inode.number];
+      if (!target) {
+        return undefined;
+      }
+
+      const resolvedTarget = target.startsWith('/') ? target : joinPath(current, target);
+      const rest = segments.slice(i + 1).join('/');
+      const nextPath = rest ? joinPath(resolvedTarget, rest) : resolvedTarget;
+      return followPath(fs, nextPath, hops + 1);
+    }
+
+    current = candidate;
+  }
+
+  return current;
+}
+
+/** Metadatos (inodo) de un path sin seguir un enlace simbólico final (estilo lstat). */
 export function stat(fs: Filesystem, path: string): Inode | undefined {
   const number = resolvePath(fs, path);
 
@@ -184,25 +235,50 @@ export function createFile(
   }
 
   const inode = allocateInode(fs.inodes, S_IFREG | permissions, fs.now());
+  const bytes = byteLength(content);
   fs.blobs[inode.number] = content;
-  inode.size = content.length;
-  inode.blocks = sectorsForBytes(content.length);
+  inode.size = bytes;
+  inode.blocks = sectorsForBytes(bytes);
   fs.directories[parent].push({ name: basename(normalized), inodeNumber: inode.number });
 
   return inode;
 }
 
-/** Escribe contenido en un archivo regular. Devuelve false si el path no existe o no es regular. */
+/** Actualiza timestamps si existe o crea un archivo regular vacío (estilo touch). */
+export function touchFile(fs: Filesystem, path: string): Inode | undefined {
+  const normalized = normalizePath(path);
+  const existing = stat(fs, normalized);
+
+  if (existing) {
+    const targetPath =
+      getFileType(existing.mode) === 'symlink' ? followPath(fs, normalized) : normalized;
+    const targetInode = targetPath ? stat(fs, targetPath) : undefined;
+    if (!targetInode) {
+      return undefined;
+    }
+    const now = fs.now();
+    targetInode.atime = now;
+    targetInode.mtime = now;
+    targetInode.ctime = now;
+    return targetInode;
+  }
+
+  return createFile(fs, normalized);
+}
+
+/** Escribe contenido en un archivo regular (siguiendo symlinks). Devuelve false si no existe o no es regular. */
 export function writeFile(fs: Filesystem, path: string, content: string): boolean {
-  const inode = stat(fs, path);
+  const resolved = followPath(fs, path);
+  const inode = resolved ? stat(fs, resolved) : undefined;
 
   if (!inode || getFileType(inode.mode) !== 'regular') {
     return false;
   }
 
+  const bytes = byteLength(content);
   fs.blobs[inode.number] = content;
-  inode.size = content.length;
-  inode.blocks = sectorsForBytes(content.length);
+  inode.size = bytes;
+  inode.blocks = sectorsForBytes(bytes);
   const now = fs.now();
   inode.mtime = now;
   inode.ctime = now;
@@ -210,14 +286,16 @@ export function writeFile(fs: Filesystem, path: string, content: string): boolea
   return true;
 }
 
-/** Lee el contenido de un archivo regular. */
+/** Lee el contenido de un archivo regular (siguiendo symlinks). */
 export function readFile(fs: Filesystem, path: string): string | undefined {
-  const inode = stat(fs, path);
+  const resolved = followPath(fs, path);
+  const inode = resolved ? stat(fs, resolved) : undefined;
 
   if (!inode || getFileType(inode.mode) !== 'regular') {
     return undefined;
   }
 
+  inode.atime = fs.now();
   return fs.blobs[inode.number] ?? '';
 }
 
@@ -249,7 +327,7 @@ export function symlink(fs: Filesystem, path: string, target: string): Inode | u
 
   const inode = allocateInode(fs.inodes, S_IFLNK | 0o777, fs.now());
   fs.links[inode.number] = target;
-  inode.size = target.length;
+  inode.size = byteLength(target);
   fs.directories[parent].push({ name: basename(normalized), inodeNumber: inode.number });
 
   return inode;
@@ -392,7 +470,7 @@ export function listWithStats(fs: Filesystem, path: string): PathStat[] {
 }
 
 /**
- * Resuelve una ruta de navegación desde un directorio actual, como un `cd`.
+ * Resuelve una ruta de navegación desde un directorio actual, como un `cd` (siguiendo symlinks).
  * Devuelve undefined si el destino no existe o no es un directorio.
  */
 export function resolveDirectory(
@@ -401,44 +479,19 @@ export function resolveDirectory(
   input: string,
 ): string | undefined {
   const target = input.startsWith('/') ? input : joinPath(currentPath, input);
-  const normalized = normalizePath(target);
-  const inode = stat(fs, normalized);
+  const resolved = followPath(fs, target);
+
+  if (!resolved) {
+    return undefined;
+  }
+
+  const inode = stat(fs, resolved);
 
   if (!inode || getFileType(inode.mode) !== 'directory') {
     return undefined;
   }
 
-  return normalized;
-}
-
-/** Un nodo del árbol de directorios. */
-export interface DirNode {
-  path: string;
-  name: string;
-  inode: Inode;
-  children: DirNode[];
-}
-
-/** Construye el árbol de directorios a partir de una raíz. */
-export function buildTree(fs: Filesystem, path: string, depth = 0): DirNode[] {
-  if (depth > 8) {
-    return [];
-  }
-
-  return listWithStats(fs, path).flatMap((entry) => {
-    if (getFileType(entry.inode.mode) !== 'directory') {
-      return [];
-    }
-
-    return [
-      {
-        path: entry.path,
-        name: basename(entry.path),
-        inode: entry.inode,
-        children: buildTree(fs, entry.path, depth + 1),
-      },
-    ];
-  });
+  return resolved;
 }
 
 /** Resumen del filesystem, similar a `df`. */

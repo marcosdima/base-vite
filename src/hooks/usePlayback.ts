@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 export interface UsePlaybackOptions {
   /** Total number of steps in the timeline */
@@ -9,6 +9,8 @@ export interface UsePlaybackOptions {
   initialStep?: number;
   /** Whether playback is active/allowed in the current mode (default true) */
   enabled?: boolean;
+  /** Optional callback invoked on auto-play interval instead of direct step increment */
+  onAutoStep?: () => void;
 }
 
 export interface UsePlaybackReturn {
@@ -27,27 +29,46 @@ export interface UsePlaybackReturn {
 
 /**
  * Reusable timeline playback controller hook for step-by-step simulations and walkthroughs.
+ * Stores `onAutoStep` in an internal ref so callers never need wrapper ref workarounds.
  */
 export function usePlayback({
   totalSteps,
   initialSpeed = 2500,
   initialStep = 0,
   enabled = true,
+  onAutoStep,
 }: UsePlaybackOptions): UsePlaybackReturn {
-  const [stepIndex, setStepIndex] = useState<number>(initialStep);
+  const maxStep = Math.max(0, totalSteps - 1);
+  const [stepIndex, setStepIndex] = useState<number>(() =>
+    Math.max(0, Math.min(maxStep, initialStep)),
+  );
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [speed, setSpeed] = useState<number>(initialSpeed);
 
+  const latestAutoStepRef = useRef(onAutoStep);
+
   useEffect(() => {
-    if (!isPlaying || !enabled || totalSteps <= 0) return;
+    latestAutoStepRef.current = onAutoStep;
+  }, [onAutoStep]);
+
+  const clampedStepIndex = Math.min(stepIndex, maxStep);
+
+  useEffect(() => {
+    if (!isPlaying || !enabled || totalSteps <= 0) return undefined;
 
     const timer = setInterval(() => {
-      setStepIndex((prev) => {
-        if (prev + 1 >= totalSteps) {
+      if (latestAutoStepRef.current) {
+        latestAutoStepRef.current();
+        return;
+      }
+      setStepIndex((prevIdx) => {
+        const limit = Math.max(0, totalSteps - 1);
+        const current = Math.min(prevIdx, limit);
+        if (current >= limit) {
           setIsPlaying(false);
-          return prev;
+          return current;
         }
-        return prev + 1;
+        return current + 1;
       });
     }, speed);
 
@@ -60,29 +81,32 @@ export function usePlayback({
 
   const prev = useCallback(() => {
     setIsPlaying(false);
-    setStepIndex((curr) => Math.max(0, curr - 1));
-  }, []);
+    setStepIndex((curr) => Math.max(0, Math.min(maxStep, curr) - 1));
+  }, [maxStep]);
 
   const next = useCallback(() => {
     setIsPlaying(false);
-    setStepIndex((curr) => Math.min(Math.max(0, totalSteps - 1), curr + 1));
-  }, [totalSteps]);
+    setStepIndex((curr) => Math.min(maxStep, curr + 1));
+  }, [maxStep]);
 
   const togglePlay = useCallback(() => {
     setIsPlaying((playing) => {
       if (playing) return false;
-      setStepIndex((curr) => (curr >= totalSteps - 1 ? 0 : curr));
+      setStepIndex((curr) => (curr >= maxStep ? 0 : curr));
       return true;
     });
-  }, [totalSteps]);
+  }, [maxStep]);
 
-  const reset = useCallback((toStep = 0) => {
-    setIsPlaying(false);
-    setStepIndex(toStep);
-  }, []);
+  const reset = useCallback(
+    (toStep = 0) => {
+      setIsPlaying(false);
+      setStepIndex(Math.max(0, Math.min(maxStep, toStep)));
+    },
+    [maxStep],
+  );
 
   return {
-    stepIndex,
+    stepIndex: clampedStepIndex,
     setStepIndex,
     isPlaying,
     setIsPlaying,

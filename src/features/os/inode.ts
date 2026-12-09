@@ -1,9 +1,4 @@
-import {
-  formatModeOctal,
-  formatModeSymbolic,
-  getFileType,
-  type FileType,
-} from '../../utils/fileMode';
+import { getFileType, type FileType } from '../../utils/fileMode';
 
 /**
  * Metadatos de un inodo. NO contiene el contenido del archivo ni la tabla
@@ -144,14 +139,4 @@ export function chownInode(
   inode.gid = gid;
 
   return inode;
-}
-
-/** Permisos del inodo en octal: 0o100644 -> "0644". */
-export function inodePermissions(inode: Inode): string {
-  return formatModeOctal(inode.mode);
-}
-
-/** Modo completo del inodo en notación simbólica: 0o100644 -> "-rw-r--r--". */
-export function inodeSymbolicMode(inode: Inode): string {
-  return formatModeSymbolic(inode.mode);
 }

@@ -1,0 +1,73 @@
+/* ==========================================================================
+   BOTONES
+   ========================================================================== */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #0284c7, #7c3aed);
+  color: #fff;
+  text-decoration: none;
+  font-weight: 600;
+  transition: opacity 0.15s;
+}
+
+.btn:not(:disabled):hover {
+  opacity: 0.9;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+.btn-ctrl {
+  background: var(--bg-card-secondary);
+  border: 1px solid var(--border-light);
+  color: var(--text-main);
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+}
+
+.btn-ctrl:not(:disabled):hover {
+  background: var(--bg-hover);
+  border-color: #38bdf8;
+}
+
+.btn-ctrl:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  background: var(--bg-card-secondary);
+  border-color: var(--border-main);
+  color: var(--text-muted);
+  box-shadow: none;
+  transform: none;
+}
+
+.btn-play {
+  background: #0284c7;
+  color: white;
+  border-color: #38bdf8;
+}
+
+.btn-play:not(:disabled):hover {
+  background: #0369a1;
+}
+
+.btn-play:disabled {
+  background: var(--bg-card-secondary);
+  border-color: var(--border-main);
+  color: var(--text-muted);
+}
