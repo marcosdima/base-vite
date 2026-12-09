@@ -1,6 +1,6 @@
 # Validación Académica: Procesos, PCB y Planificación de CPU
 
-Fuente verificada en 5 partes con NotebookLM sobre las diapositivas de la cátedra (Capítulos 3 y 5) y Silberschatz.
+Contenido contrastado en cinco bloques con las diapositivas oficiales de la cátedra (**Capítulos 3 y 5**) y la bibliografía base de Silberschatz.
 
 ---
 
@@ -24,9 +24,13 @@ Fuente verificada en 5 partes con NotebookLM sobre las diapositivas de la cáted
 
 ---
 
-## Parte 2: Bloque de Control de Proceso (PCB) y Cambio de Contexto
+## Parte 2: Bloque de Control de Proceso (PCB), Memoria y Cambio de Contexto
 
-- **Lista textual canónica (diapositiva «Bloque de control de proceso»):**
+- **Proceso en memoria (`ch3.pdf`, diagrama literal de arriba hacia abajo):**
+  - Margen izquierdo: `max` (arriba) hasta `0` (abajo).
+  - Secciones internas: `stack` (`↓` hacia la zona libre), zona libre compartida, `heap` (`↑` hacia la zona libre), `data` y `text`.
+  - Un proceso incluye contador de programa, stack y sección de datos.
+- **Lista textual canónica del PCB (diapositiva «Bloque de control de proceso»):**
   1. Estado del proceso
   2. Contador de programa
   3. Registros de CPU
@@ -36,7 +40,7 @@ Fuente verificada en 5 partes con NotebookLM sobre las diapositivas de la cáted
   7. Información sobre E/S
 - **Diagrama de bloques en celdas del PCB:**
   `process state` | `process number (PID)` | `program counter` | `registers` | `memory limits` | `list of open files`
-- **Convención de Prioridades:** **Entero más pequeño = prioridad más alta** (por ejemplo, prioridad 1 es mayor que 5). *(Excepción solo en API Java/Win32 donde el rango es 1 a 10 invertido).*
+- **Convención de Prioridades:** **Entero más pequeño = prioridad más alta** (por ejemplo, prioridad 1 es mayor que 5). _(Excepción solo en API Java/Win32 donde el rango es 1 a 10 invertido)._
 - **Cambio de Contexto (Context Switch):**
   - Secuencia formal entre $P_0$ y $P_1$: `save state into PCB₀` ➔ `reload state from PCB₁`.
   - El "estado" preservado abarca principalmente los **registros de CPU** y el **contador de programa (PC)**.
@@ -54,7 +58,7 @@ Fuente verificada en 5 partes con NotebookLM sobre las diapositivas de la cáted
   - **3 tareas específicas del Despachador:**
     1. Cambiar el contexto.
     2. Cambiar a modo de usuario.
-    3. Brincar a la posición adecuada en el programa de usuario para reiniciar el programa.
+    3. Saltar a la posición adecuada en el programa de usuario para reiniciar el programa.
   - **Latencia de despacho:** «Tiempo que toma al despachador detener un proceso e iniciar otro».
 - **Las 4 circunstancias de planificación de CPU:**
   1. `corriendo → esperando` (solicitud de E/S o espera)
@@ -77,11 +81,14 @@ Fuente verificada en 5 partes con NotebookLM sobre las diapositivas de la cáted
    - Términos: **«rebanada de tiempo»** / **«time quantum»** (10 a 100 ms típicos).
    - Cota: cada proceso recibe $1/n$ de CPU y espera como máximo $(n-1)q$.
    - Sobrecarga de cambio de contexto (proceso de duración 10): $q=12 \to 0$ cambios, $q=6 \to 1$ cambio, $q=1 \to 9$ cambios.
-4. **Prioridades:** Variantes apropiativa y no apropiativa. Problema: **«Hambruna»** (*starvation*). Solución: **«Envejecer»** (*aging*).
+4. **Prioridades:** Variantes apropiativa y no apropiativa. Problema: **«Hambruna»** (_starvation_). Solución: **«Envejecer»** (_aging_).
 5. **Colas Multinivel (MLQ y MLFQ):**
    - **MLQ (fijas):** división estática (ej. interactivo/foreground con RR, batch/background con FCFS).
    - **MLFQ (con retroalimentación):** definido por **5 parámetros canónicos**: (1) número de colas, (2) algoritmos de cada cola, (3) método para subir de prioridad, (4) método para bajar de prioridad, (5) método para determinar cola de ingreso (ejemplo: $Q_0$ RR 8 ms $\to$ $Q_1$ RR 16 ms $\to$ $Q_2$ FCFS).
-6. **Fuera de temario:** HRRN, Planificación Garantizada, Lotería y Fair-Share Scheduling **no** aparecen en las fuentes y no deben incluirse como temario principal. *(La cátedra sí menciona SMP/ASMP, Tiempo Real duro/suave POSIX.1b y evaluación por trace tapes).*
+6. **Multiprocesador en planificación (Cap. 5):**
+   - **SMP:** «Procesadores homogéneos dentro de un multi-procesador (SMP)» que comparten la carga.
+   - **ASMP:** «Multi-procesadores asimétricos – un procesador accede las estructuras de datos del sistema e interrupciones (ASMP)».
+7. **Fuera de temario:** HRRN, Planificación Garantizada, Lotería y Fair-Share Scheduling **no** aparecen en las fuentes y no deben incluirse como temario principal. _(La cátedra sí menciona SMP/ASMP, Tiempo Real duro/suave POSIX.1b y evaluación por trace tapes)._
 
 ---
 
@@ -92,10 +99,7 @@ Fuente verificada en 5 partes con NotebookLM sobre las diapositivas de la cáted
 - **A maximizar:**
   1. **Utilización de CPU:** Mantener el CPU tan ocupado como sea posible.
   2. **Rendimiento (Throughput):** `#` de procesos que completan su ejecución por unidad de tiempo.
-- **A minimizar:**
-  3. **Tiempo de vuelta (turnaround):** Cantidad de tiempo para ejecutar un proceso particular ($T_v = T_f - T_{ll}$).
-  4. **Tiempo de espera:** Suma de los intervalos que un proceso ha esperado en la cola de listos ($T_e = T_v - T_{\text{CPU}}$).
-  5. **Tiempo de respuesta:** Desde que se realiza la solicitud hasta que se produce la primera respuesta (ambientes tiempo-compartido).
+- **A minimizar:** 3. **Tiempo de vuelta (turnaround):** Cantidad de tiempo para ejecutar un proceso particular ($T_v = T_f - T_{ll}$). 4. **Tiempo de espera:** Suma de los intervalos que un proceso ha esperado en la cola de listos ($T_e = T_v - T_{\text{CPU}}$). 5. **Tiempo de respuesta:** Desde que se realiza la solicitud hasta que se produce la primera respuesta (ambientes tiempo-compartido).
 
 ### Gráfica de Gantt y Práctica
 
@@ -107,6 +111,6 @@ Fuente verificada en 5 partes con NotebookLM sobre las diapositivas de la cáted
 
 ## Estado de Implementación en el Simulador
 
-- [x] **Etapa 1:** Estructura canónica de celdas del PCB (`CanonicalPcbCard.tsx`), arquitectura simulada (`pcbArchitecture.ts`), modal de Cambio de Contexto con 3 tareas del Despachador (`ContextSwitchModal.tsx`) y rótulos en español de los 5 estados.
-- [x] **Etapa 2:** Motor de cronograma y cálculo de métricas (`ganttMetrics.ts`) y panel visual de Gráfica de Gantt + tabla analítica (`GanttChartPanel.tsx`).
-- [x] **Etapa 3:** Soporte completo de **SRTF** apropiativo (`simulation.ts` + `demoScripts.ts`), selector de **Presets de Cátedra** (`Efecto Convoy 24/3/3`, `Sin Efecto Convoy 3/3/24`, `SJF 0,2,4,5`, `SRTF 0,2,4,5`), subtítulos canónicos en transiciones y Guía Teórica actualizada (`TheoryModal.tsx`) con fórmulas, terminología y fundamentos.
+- [x] **Etapa 1:** Estructura canónica de celdas del PCB (`src/features/processes/components/CanonicalPcbCard.tsx`), arquitectura simulada (`src/features/processes/model/pcbArchitecture.ts`), modal de Cambio de Contexto con 3 tareas del Despachador (`src/features/processes/components/ContextSwitchModal.tsx`) y rótulos en español de los 5 estados.
+- [x] **Etapa 2:** Motor de cronograma y cálculo de métricas (`src/features/processes/model/ganttMetrics.ts`) y panel visual de Gráfica de Gantt + tabla analítica (`src/features/processes/components/GanttChartPanel.tsx`).
+- [x] **Etapa 3:** Soporte completo de **SRTF** apropiativo (`simulation.ts` + `demoScripts.ts`), selector de **Presets de Cátedra** (`Efecto Convoy 24/3/3`, `Sin Efecto Convoy 3/3/24`, `SJF 0,2,4,5`, `SRTF 0,2,4,5`), tira en vivo de Cambio de Contexto (`LiveContextSwitchPanel.tsx`), pasos atómicos con indicador de finalización (`Secuencia finalizada`) y Guía Teórica actualizada (`TheoryModal.tsx`).

@@ -1,16 +1,23 @@
-# Validación Académica con Fuentes de Cátedra (NotebookLM)
+# Documentación del Proyecto
 
-Este directorio reúne el registro verificado de definiciones, fórmulas, estructuras y criterios pedagógicos contrastados contra las fuentes oficiales de la cátedra de **Sistemas Operativos** (diapositivas de clase y bibliografía de Silberschatz / Tanenbaum / Stallings) mediante revisión en NotebookLM.
+Índice central de arquitectura, integración continua y validaciones académicas del **Simulador Visual de Sistemas Operativos**. Cada área mantiene un único documento dedicado.
 
-## Documentos disponibles
+## Documentos de ingeniería y operación
 
-| Módulo | Archivo | Estado de alineación en el simulador |
-| :--- | :--- | :--- |
-| **Inodos y Sistemas de Archivos** | [inodes-validacion.md](./inodes-validacion.md) | **Alineado y completo** (metadatos FCB, tablas en RAM, esquema UNIX 4 KB y aclaraciones sobre caché / `DL/512`). |
-| **Procesos y Planificación de CPU** | [procesos-validacion.md](./procesos-validacion.md) | **Alineado y completo (Etapas 1, 2 y 3)** (5 estados + 6 transiciones bilingües, PCB canónico en celdas, Cambio de Contexto, Gráfica de Gantt y 5 métricas, SRTF, Presets de Cátedra y Guía Teórica actualizada). |
+| Documento                                        | Propósito                                                                                                                  | Audiencia                         |
+| :----------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------- | :-------------------------------- |
+| [Guía de Trabajo (`../AGENTS.md`)](../AGENTS.md) | Convenciones de código, límites por carpeta, criterios UI de la presentación, flujo de trabajo y `pnpm verify`.            | Agentes de IA y colaboradores     |
+| [Arquitectura y Transiciones](./arquitectura.md) | Mapa detallado del código (`src/features/*`), separación Presentación vs. Simuladores y arquitectura de pasos/animaciones. | Desarrollo y revisión estructural |
+| [CI/CD y Deploy en GitHub Pages](./ci-cd.md)     | Estado real de `.github/workflows/ci.yml`, `deploy.yml`, rol de la rama `gh-pages` y puntos de atención.                   | Mantenimiento y publicación       |
 
-## Criterio general del proyecto
+## Validaciones académicas (`docs/validaciones/`)
 
-1. **Fidelidad teórica:** Toda terminología visible (estados, transiciones, campos de PCB/FCB, nombres de métricas) respeta la nomenclatura de las diapositivas de la cátedra.
-2. **Transparencia entre teoría abstracta e implementación de referencia:** Cuando la cátedra enseña fórmulas en unidades abstractas (por ejemplo, bloques de 512 palabras en asignación indexada) y el simulador usa un SO de referencia (Linux/Ubuntu Ext4 con bloques de 4 KB y punteros de 32 bits), el simulador lo aclara explícitamente.
-3. **Alcance acotado al temario:** No se agregan algoritmos o comandos ajenos al programa salvo etiquetas de referencia en Linux debidamente identificadas.
+Registro contrastado contra las fuentes oficiales de la cátedra de **Sistemas Operativos** (diapositivas de clase y bibliografía base de Silberschatz / Tanenbaum / Stallings):
+
+| Documento                                                              | Contenido                                                                                                                           | Estado              |
+| :--------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------- | :------------------ |
+| [Metodología de Validación](./validaciones/metodologia.md)             | Cómo se contrasta cada módulo contra las fuentes, reglas de alcance y criterios pedagógicos aplicados en nuestras iteraciones.      | Activo              |
+| [Procesos, PCB y Planificación](./validaciones/procesos.md)            | Cap. 3 y 5: 5 estados, 6 transiciones, PCB canónico, Despachador, Cambio de Contexto, algoritmos y 5 criterios/Gantt.               | Alineado y completo |
+| [Inodos, FCB y Asignación](./validaciones/inodos.md)                   | Cap. 10 y 11: FCB vs. directorio, tablas en RAM (`open`/`read`), fragmentación vs. overhead y esquema combinado UNIX 4 KB.          | Alineado y completo |
+| [Recorte de Presentación](./validaciones/presentacion.md)              | Alcance de las 12 ventanas de `/presentation`, fórmulas simbólicas de asignación y límites respecto a capítulos fuera del programa. | Validado y aplicado |
+| [Agregados opcionales Ubuntu 24](./validaciones/ubuntu24-agregados.md) | Propuesta documentada para un eventual conmutador conceptual `Esquema UNIX` ↔ `Ubuntu 24.04` sin recargar el modelo base.           | Propuesta opcional  |
