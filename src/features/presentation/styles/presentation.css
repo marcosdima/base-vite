@@ -3,12 +3,14 @@
    ========================================================================== */
 
 .pres-deck {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 10px;
   width: 100%;
   height: 100%;
   min-height: 0;
+  overflow: hidden;
   box-sizing: border-box;
 }
 
@@ -176,32 +178,31 @@
   white-space: nowrap;
 }
 
-/* Transiciones y margen global del stage (~5% por lado = ~10% total) */
-@keyframes presSlideFromRight {
-  from {
-    opacity: 0;
-    transform: translateX(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes presSlideFromLeft {
-  from {
-    opacity: 0;
-    transform: translateX(-20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
+/* Escenario de láminas con motor dual-layer (capa saliente + capa entrante sincronizadas) */
 .pres-stage {
+  position: relative;
   flex: 1 1 0;
   min-height: 0;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.pres-stage-exiting-host {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  user-select: none;
+}
+
+.pres-stage-exiting-host.is-on-top {
+  z-index: 3;
+}
+
+.pres-stage-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   padding: 2.5vh 2.5vw;
@@ -209,18 +210,99 @@
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-gutter: stable;
+  background: transparent;
+  transform-origin: center center;
+  will-change: transform, opacity, clip-path, filter;
 }
 
-.pres-stage.is-sim-stage {
+.pres-stage-layer.is-sim-stage {
   padding: 0;
 }
 
-.pres-stage.enter-next {
-  animation: presSlideFromRight 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+.pres-stage-layer.is-exiting {
+  pointer-events: none;
+  user-select: none;
 }
 
-.pres-stage.enter-prev {
-  animation: presSlideFromLeft 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+.pres-stage-layer.is-opaque-sheet {
+  background: var(--bg-body);
+}
+
+.pres-stage-layer.has-sheet-shadow {
+  box-shadow: -20px 0 44px rgba(2, 6, 23, 0.72);
+}
+
+/* Stagger coordinado para el simulador de procesos embebido al avanzar hacia adelante:
+   usa desplazamiento horizontal paralelo a Paralaje de cubierta (sin eje vertical que choque)
+   y opacidad pura sobre nodos individuales para mantener las flechas Bezier bloqueadas. */
+@keyframes presSimStaggerSlide {
+  from {
+    opacity: 0;
+    transform: translate3d(20px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes presSimStaggerFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.pres-stage.enter-next > .pres-stage-layer.is-entering .process-sim.is-embedded > .proc-narration {
+  animation: presSimStaggerSlide 0.28s 0.08s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.pres-stage.enter-next
+  > .pres-stage-layer.is-entering
+  .process-sim.is-embedded
+  > .proc-diagram-card {
+  animation: presSimStaggerSlide 0.3s 0.14s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.pres-stage.enter-next
+  > .pres-stage-layer.is-entering
+  .process-sim.is-embedded
+  .pcb-inspector-panel,
+.pres-stage.enter-next
+  > .pres-stage-layer.is-entering
+  .process-sim.is-embedded
+  .proc-inline-cs-wrap {
+  animation: presSimStaggerSlide 0.28s 0.2s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.pres-stage.enter-next > .pres-stage-layer.is-entering .process-sim.is-embedded .proc-chart-footer {
+  animation: presSimStaggerSlide 0.26s 0.24s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.pres-stage.enter-next > .pres-stage-layer.is-entering .process-sim.is-embedded #node-NEW {
+  animation: presSimStaggerFade 0.24s 0.16s ease-out backwards;
+}
+
+.pres-stage.enter-next > .pres-stage-layer.is-entering .process-sim.is-embedded #node-READY {
+  animation: presSimStaggerFade 0.24s 0.2s ease-out backwards;
+}
+
+.pres-stage.enter-next > .pres-stage-layer.is-entering .process-sim.is-embedded #node-WAITING {
+  animation: presSimStaggerFade 0.24s 0.24s ease-out backwards;
+}
+
+.pres-stage.enter-next > .pres-stage-layer.is-entering .process-sim.is-embedded #node-RUNNING {
+  animation: presSimStaggerFade 0.24s 0.28s ease-out backwards;
+}
+
+.pres-stage.enter-next > .pres-stage-layer.is-entering .process-sim.is-embedded #node-TERMINATED {
+  animation: presSimStaggerFade 0.24s 0.32s ease-out backwards;
+}
+
+.pres-stage.enter-next > .pres-stage-layer.is-entering .process-sim.is-embedded .proc-arrows {
+  animation: presSimStaggerFade 0.26s 0.26s ease-out backwards;
 }
 
 .pres-sim-pane {
@@ -239,6 +321,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-height: 0;
   box-sizing: border-box;
 }
 
@@ -520,7 +603,7 @@
 }
 
 /* ==========================================================================
-   LÁMINA 2: PROCESO EN MEMORIA (CH3.PDF) + PCB PROPORCIONADO
+   LÁMINA 2: PROCESO EN MEMORIA + PCB PROPORCIONADO
    ========================================================================== */
 .pres-proc-theory-grid {
   display: grid;
@@ -772,7 +855,7 @@
    ========================================================================== */
 .pres-cs-layout {
   display: grid;
-  grid-template-columns: 1.35fr 0.95fr;
+  grid-template-columns: 1.68fr 0.86fr;
   gap: 16px;
   align-items: stretch;
   height: 100%;
@@ -818,20 +901,57 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 12px;
+  gap: 9px;
+  min-height: 0;
+}
+
+.pres-cs-side-col .pres-card {
+  padding: 11px 14px;
+  gap: 7px;
+}
+
+.pres-highlight-amber {
+  color: #fbbf24;
+}
+
+.cs-exit-reasons-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.cs-exit-chip {
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--bg-main);
+  border: 1px solid rgba(251, 191, 36, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.cs-exit-chip strong {
+  font-size: 0.78rem;
+  color: #fde68a;
+}
+
+.cs-exit-chip span {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  line-height: 1.28;
 }
 
 .cs-task-steps {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .cs-task-row {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 9px 11px;
+  gap: 9px;
+  padding: 6px 9px;
   border-radius: 9px;
   background: var(--bg-main);
   border: 1px solid var(--border-main);
@@ -868,12 +988,12 @@
    LÁMINAS 6 Y 7: LAYOUT LIMPIO EN 2 FILAS (2 CARDS ARRIBA + 1 ANCHA ABAJO)
    ========================================================================== */
 .pres-two-row-layout {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+  display: grid;
+  grid-template-rows: minmax(0, 1.12fr) minmax(0, 0.88fr);
   gap: 14px;
   height: 100%;
   min-height: 0;
+  align-items: stretch;
 }
 
 .pres-top-pair {
@@ -881,11 +1001,27 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
   align-items: stretch;
+  min-height: 0;
+}
+
+.pres-two-row-layout .pres-card {
+  justify-content: space-between;
+}
+
+.pres-two-row-layout .circ-split-grid,
+.pres-two-row-layout .criteria-five-grid,
+.pres-two-row-layout .rr-two-visuals,
+.pres-two-row-layout .prio-problem-solution,
+.pres-two-row-layout .mlfq-wide-grid {
+  flex: 1;
+  align-content: stretch;
 }
 
 .compact-rows-list {
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
+  flex: 1;
   gap: 8px;
 }
 
@@ -2345,6 +2481,7 @@
   .pres-cover-split,
   .pres-proc-theory-grid,
   .pres-cs-layout,
+  .pres-two-row-layout,
   .pres-top-pair,
   .pres-dir-top-grid,
   .pres-fcb-anatomy-grid,
@@ -2381,8 +2518,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pres-stage.enter-next,
-  .pres-stage.enter-prev {
+  .pres-stage .pres-stage-layer,
+  .pres-stage.enter-next > .pres-stage-layer.is-entering .process-sim.is-embedded * {
     animation: none !important;
+    transition: none !important;
   }
 }
