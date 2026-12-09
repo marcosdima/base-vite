@@ -775,16 +775,6 @@
   color: var(--text-title);
 }
 
-.node-title-sub {
-  font-size: 0.72rem;
-  font-weight: 500;
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  background: rgba(255, 255, 255, 0.05);
-  padding: 1px 5px;
-  border-radius: 4px;
-}
-
 .proc-node-header svg {
   width: 1.1em;
   height: 1.1em;

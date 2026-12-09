@@ -161,12 +161,12 @@
   animation: viewFadeIn 0.4s 0.24s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
-/* Propagate / Cascada con delay para la simulación de Procesos */
-.process-sim > .proc-narration {
+/* Propagate / Cascada con delay para la simulación de Procesos standalone */
+.process-sim:not(.is-embedded) > .proc-narration {
   animation: viewFadeIn 0.35s 0.05s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
-.process-sim > .proc-diagram-card {
+.process-sim:not(.is-embedded) > .proc-diagram-card {
   animation: viewFadeIn 0.4s 0.12s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 

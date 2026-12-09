@@ -53,6 +53,24 @@ export function useDiagramArrowsAndMotion(activeSnapshot: ProcessStateSnapshot, 
     const svgRect = svgRef.current.getBoundingClientRect();
     if (svgRect.width === 0 || svgRect.height === 0) return;
 
+    // Normalize against any ancestor CSS scale transform (e.g., Cover Parallax) so arrows
+    // stay aligned in local unscaled SVG pixels even while a parent slide is scaling.
+    const wrapEl = diagramWrapRef.current;
+    const scaleX = wrapEl && wrapEl.clientWidth > 0 ? svgRect.width / wrapEl.clientWidth : 1;
+    const scaleY = wrapEl && wrapEl.clientHeight > 0 ? svgRect.height / wrapEl.clientHeight : 1;
+    const localSvgRect: RectLike = {
+      left: 0,
+      top: 0,
+      width: svgRect.width / scaleX,
+      height: svgRect.height / scaleY,
+    };
+    const toLocalRect = (r: DOMRect): RectLike => ({
+      left: (r.left - svgRect.left) / scaleX,
+      top: (r.top - svgRect.top) / scaleY,
+      width: r.width / scaleX,
+      height: r.height / scaleY,
+    });
+
     const newArrows: ArrowData[] = [];
 
     for (const spec of PROCESS_ARROW_SPECS) {
@@ -62,9 +80,9 @@ export function useDiagramArrowsAndMotion(activeSnapshot: ProcessStateSnapshot, 
 
       newArrows.push(
         computeBezierArrow(
-          fromNode.getBoundingClientRect(),
-          toNode.getBoundingClientRect(),
-          svgRect,
+          toLocalRect(fromNode.getBoundingClientRect()),
+          toLocalRect(toNode.getBoundingClientRect()),
+          localSvgRect,
           spec,
         ),
       );
@@ -94,6 +112,10 @@ export function useDiagramArrowsAndMotion(activeSnapshot: ProcessStateSnapshot, 
       observer?.disconnect();
     };
   }, [updateArrows]);
+
+  useLayoutEffect(() => {
+    updateArrows();
+  }, [updateArrows, layoutKey]);
 
   useEffect(() => {
     const frame = requestAnimationFrame(updateArrows);

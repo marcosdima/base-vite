@@ -28,18 +28,16 @@ export interface ProcessStateDiagramProps {
 const STATE_NODES: ReadonlyArray<{
   state: ProcessState;
   titleEn: string;
-  titleEs: string;
   extraClass?: string;
   Icon: typeof LuInbox;
 }> = [
-  { state: 'NEW', titleEn: 'New', titleEs: 'nuevo', Icon: LuInbox },
-  { state: 'READY', titleEn: 'Ready', titleEs: 'listo', Icon: LuList },
-  { state: 'RUNNING', titleEn: 'Running', titleEs: 'corriendo', Icon: LuCpu },
-  { state: 'TERMINATED', titleEn: 'Terminated', titleEs: 'terminado', Icon: LuCircleCheck },
+  { state: 'NEW', titleEn: 'New', Icon: LuInbox },
+  { state: 'READY', titleEn: 'Ready', Icon: LuList },
+  { state: 'RUNNING', titleEn: 'Running', Icon: LuCpu },
+  { state: 'TERMINATED', titleEn: 'Terminated', Icon: LuCircleCheck },
   {
     state: 'WAITING',
     titleEn: 'Waiting',
-    titleEs: 'esperando',
     extraClass: 'proc-node-waiting',
     Icon: LuClock,
   },
@@ -163,7 +161,7 @@ export function ProcessStateDiagram({
       </svg>
 
       <div className="proc-diagram" id="proc-diagram">
-        {STATE_NODES.map(({ state, titleEn, titleEs, extraClass, Icon }) => {
+        {STATE_NODES.map(({ state, titleEn, extraClass, Icon }) => {
           const isRunning = state === 'RUNNING';
           const runningClasses = isRunning
             ? `${runningPcb ? 'is-cpu-working' : ''} ${cpuWorkActive ? 'is-cpu-filling' : ''} ${
@@ -186,7 +184,6 @@ export function ProcessStateDiagram({
               <div className="proc-node-header">
                 <Icon />
                 <span className="node-title-main">{titleEn}</span>
-                <span className="node-title-sub">{titleEs}</span>
               </div>
               <div className="proc-list" id={`list-${state}`}>
                 {processesByState[state].map(renderProcessToken)}
