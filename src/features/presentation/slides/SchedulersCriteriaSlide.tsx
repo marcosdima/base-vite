@@ -1,10 +1,11 @@
 import { LuClock, LuLayers, LuZap } from 'react-icons/lu';
+import { PresentationCard } from '../components/PresentationCard';
 
 export function SchedulersCriteriaSlide() {
   return (
     <div className="pres-two-row-layout">
       <div className="pres-top-pair">
-        <article className="pres-card pres-card-accent-blue">
+        <PresentationCard accent="blue">
           <h3>
             <LuLayers /> Los 3 Planificadores
           </h3>
@@ -40,9 +41,9 @@ export function SchedulersCriteriaSlide() {
               </p>
             </div>
           </div>
-        </article>
+        </PresentationCard>
 
-        <article className="pres-card pres-card-accent-purple">
+        <PresentationCard accent="purple">
           <h3>
             <LuZap /> Las 4 Circunstancias de Planificación
           </h3>
@@ -83,10 +84,10 @@ export function SchedulersCriteriaSlide() {
               </div>
             </div>
           </div>
-        </article>
+        </PresentationCard>
       </div>
 
-      <section className="pres-card pres-card-accent-green">
+      <PresentationCard as="section" accent="green">
         <div className="criteria-strip-head">
           <h3>
             <LuClock /> Los 5 Criterios de Evaluación de CPU
@@ -129,7 +130,7 @@ export function SchedulersCriteriaSlide() {
             <p>Desde que llega la solicitud hasta la primera respuesta del proceso.</p>
           </div>
         </div>
-      </section>
+      </PresentationCard>
     </div>
   );
 }

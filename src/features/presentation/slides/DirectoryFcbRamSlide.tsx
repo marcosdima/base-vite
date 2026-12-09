@@ -1,10 +1,11 @@
 import { LuArrowRight, LuFileCode, LuFolderOpen } from 'react-icons/lu';
+import { PresentationCard } from '../components/PresentationCard';
 
 export function DirectoryFcbRamSlide() {
   return (
     <div className="pres-dir-layout">
       <div className="pres-dir-top-grid">
-        <article className="pres-card pres-card-accent-blue">
+        <PresentationCard accent="blue">
           <div className="dir-card-head">
             <h3>
               <LuFolderOpen /> ¿Qué es un Directorio?
@@ -34,9 +35,9 @@ export function DirectoryFcbRamSlide() {
               <p>Reduce el tiempo de búsqueda; tamaño fijo y posibles colisiones.</p>
             </div>
           </div>
-        </article>
+        </PresentationCard>
 
-        <article className="pres-card pres-card-accent-green">
+        <PresentationCard accent="green">
           <div className="dir-card-head">
             <h3>
               <LuFileCode /> Archivo y FCB (Inodo)
@@ -70,15 +71,16 @@ export function DirectoryFcbRamSlide() {
               </div>
             </div>
           </div>
-        </article>
+        </PresentationCard>
       </div>
 
-      <section
-        className="pres-card pres-ram-arch-card"
+      <PresentationCard
+        as="section"
+        className="pres-ram-arch-card"
         aria-label="Estructuras en memoria al abrir y leer un archivo"
       >
         <div className="ram-arch-head">
-          <h3>Operaciones sobre Archivos: RAM del Kernel vs. Disco (Cap. 11)</h3>
+          <h3>Operaciones sobre Archivos: RAM del Kernel vs. Disco</h3>
           <span className="ram-arch-sub">
             <code>open(nombre)</code> prepara las tablas en RAM una vez; luego{' '}
             <code>read(índice)</code> accede directo sin volver al directorio.
@@ -140,7 +142,7 @@ export function DirectoryFcbRamSlide() {
             </div>
           </div>
         </div>
-      </section>
+      </PresentationCard>
     </div>
   );
 }

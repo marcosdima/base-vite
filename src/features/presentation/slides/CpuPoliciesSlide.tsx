@@ -1,4 +1,5 @@
 import { LuArrowRight } from 'react-icons/lu';
+import { PresentationCard } from '../components/PresentationCard';
 
 const RR_Q20_SEGMENTS = [
   { pid: 'P1', dur: 20, end: 20, cls: 'p1' },
@@ -17,7 +18,7 @@ export function CpuPoliciesSlide() {
   return (
     <div className="pres-two-row-layout">
       <div className="pres-top-pair">
-        <article className="pres-card pres-card-accent-blue">
+        <PresentationCard accent="blue">
           <h3>Round Robin (Quantum q)</h3>
           <p className="policy-lead">
             Apropiativo por reloj con rebanada <code>q</code> (10–100 ms). Con <code>n</code>{' '}
@@ -94,9 +95,9 @@ export function CpuPoliciesSlide() {
               </div>
             </div>
           </div>
-        </article>
+        </PresentationCard>
 
-        <article className="pres-card pres-card-accent-amber">
+        <PresentationCard accent="amber">
           <h3>Planificación por Prioridades</h3>
           <p className="policy-lead">
             Asigna la CPU al proceso de mayor prioridad disponible en <code>READY</code> (variante
@@ -120,10 +121,10 @@ export function CpuPoliciesSlide() {
               </span>
             </div>
           </div>
-        </article>
+        </PresentationCard>
       </div>
 
-      <section className="pres-card pres-card-accent-purple">
+      <PresentationCard as="section" accent="purple">
         <div className="mlfq-wide-grid">
           <div className="mlfq-wide-left">
             <h3>Colas Multinivel (MLQ y MLFQ)</h3>
@@ -163,7 +164,7 @@ export function CpuPoliciesSlide() {
             </div>
           </div>
         </div>
-      </section>
+      </PresentationCard>
     </div>
   );
 }

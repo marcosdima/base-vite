@@ -5,6 +5,7 @@ import {
   buildFcbMetadataItems,
   createInodeDisplayMetadata,
 } from '@/features/inodes/model/fcbMetadata';
+import { PresentationCard } from '../components/PresentationCard';
 
 const SAMPLE_DATA_BLOCKS = 12;
 
@@ -16,7 +17,7 @@ export function FcbAnatomySlide() {
 
   return (
     <div className="pres-fcb-anatomy-grid">
-      <aside className="pres-card pres-card-accent-blue pres-fcb-menu-card">
+      <PresentationCard as="aside" accent="blue" className="pres-fcb-menu-card">
         <div className="fcb-menu-head">
           <h3>
             <LuFileCode /> Estructura FCB / Inodo #{metadata.inode_number}
@@ -52,10 +53,12 @@ export function FcbAnatomySlide() {
           <span>Punteros a disco:</span>
           <strong>12 directos + ind. simple / doble / triple</strong>
         </div>
-      </aside>
+      </PresentationCard>
 
-      <section
-        className="pres-card pres-card-accent-purple pres-fcb-detail-card"
+      <PresentationCard
+        as="section"
+        accent="purple"
+        className="pres-fcb-detail-card"
         id="fcb-inline-inspector"
         aria-label={`Detalle visual de ${activeField.name}`}
       >
@@ -90,7 +93,7 @@ export function FcbAnatomySlide() {
             <code>{activeField.command}</code>
           </div>
         </div>
-      </section>
+      </PresentationCard>
     </div>
   );
 }

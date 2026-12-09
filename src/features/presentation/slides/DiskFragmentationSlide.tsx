@@ -1,4 +1,5 @@
 import { LuLayers } from 'react-icons/lu';
+import { PresentationCard } from '../components/PresentationCard';
 
 const EXT_FRAG_DISK = [
   { id: 0, lbl: 'A0', state: 'used-a' },
@@ -17,7 +18,7 @@ export function DiskFragmentationSlide() {
   return (
     <div className="pres-frag-layout">
       <div className="pres-frag-pair">
-        <article className="pres-card pres-card-accent-amber">
+        <PresentationCard accent="amber">
           <div className="frag-head">
             <h3>1. Fragmentación Externa</h3>
             <span className="frag-badge is-amber">Asignación contigua</span>
@@ -46,9 +47,9 @@ export function DiskFragmentationSlide() {
             <strong>En asignación indexada (Inodos):</strong> desaparece la fragmentación externa
             porque cada bloque lógico puede asignarse en cualquier bloque libre del disco.
           </div>
-        </article>
+        </PresentationCard>
 
-        <article className="pres-card pres-card-accent-blue">
+        <PresentationCard accent="blue">
           <div className="frag-head">
             <h3>2. Fragmentación Interna</h3>
             <span className="frag-badge is-blue">Bloques de tamaño fijo (4 KB)</span>
@@ -90,10 +91,10 @@ export function DiskFragmentationSlide() {
             <strong>Tamaño lógico (size):</strong> el campo <code>size</code> del FCB marca el fin
             exacto (EOF) para no leer basura del espacio sobrante.
           </div>
-        </article>
+        </PresentationCard>
       </div>
 
-      <section className="pres-card pres-card-accent-purple pres-frag-footer">
+      <PresentationCard as="section" accent="purple" className="pres-frag-footer">
         <div className="frag-footer-grid">
           <div>
             <strong>
@@ -113,7 +114,7 @@ export function DiskFragmentationSlide() {
             </span>
           </div>
         </div>
-      </section>
+      </PresentationCard>
     </div>
   );
 }

@@ -9,6 +9,7 @@ import {
 } from 'react-icons/lu';
 import { Link } from 'react-router-dom';
 import { useStepNavigation } from '@/hooks/useStepNavigation';
+import { PresentationCard } from '../components/PresentationCard';
 
 interface WalkthroughStep {
   tag: string;
@@ -76,7 +77,7 @@ export function GuidedFileExampleSlide() {
 
   return (
     <div className="pres-example-layout">
-      <div className="pres-card pres-card-accent-blue example-topbar-card">
+      <PresentationCard as="div" accent="blue" className="example-topbar-card">
         <div className="example-head-row">
           <div>
             <span className="example-tag font-mono">{current.tag}</span>
@@ -109,7 +110,7 @@ export function GuidedFileExampleSlide() {
           </div>
         </div>
         <p className="example-desc">{current.desc}</p>
-      </div>
+      </PresentationCard>
 
       <div className="example-pipeline-grid">
         <div className={`ex-stage-card ${current.focus === 'process' ? 'is-focused' : ''}`}>

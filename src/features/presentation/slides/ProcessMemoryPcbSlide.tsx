@@ -1,4 +1,5 @@
 import { LuArrowRight, LuCpu, LuFileCode } from 'react-icons/lu';
+import { PresentationCard } from '../components/PresentationCard';
 
 const PCB_CANONICAL_FIELDS = [
   { key: 'process state', desc: 'Estado actual (NEW, READY, RUNNING…)' },
@@ -14,7 +15,7 @@ const PCB_CANONICAL_FIELDS = [
 export function ProcessMemoryPcbSlide() {
   return (
     <div className="pres-proc-theory-grid">
-      <article className="pres-card pres-card-accent-purple proc-left-card">
+      <PresentationCard accent="purple" className="proc-left-card">
         <div className="proc-intro-block">
           <h3>
             <LuCpu /> ¿Qué es un Proceso?
@@ -42,7 +43,7 @@ export function ProcessMemoryPcbSlide() {
         <div className="proc-memory-block" aria-label="Diagrama Proceso en memoria">
           <div className="proc-mem-head">
             <strong>Proceso en memoria</strong>
-            <span>Espacio de direcciones lógico (ch3.pdf)</span>
+            <span>Espacio de direcciones lógico</span>
           </div>
 
           <div className="proc-mem-layout">
@@ -83,9 +84,9 @@ export function ProcessMemoryPcbSlide() {
             </div>
           </div>
         </div>
-      </article>
+      </PresentationCard>
 
-      <article className="pres-card pres-card-accent-blue pres-pcb-structure-card">
+      <PresentationCard accent="blue" className="pres-pcb-structure-card">
         <div className="pcb-struct-head">
           <div>
             <h3>
@@ -114,9 +115,9 @@ export function ProcessMemoryPcbSlide() {
         <div className="pcb-struct-footnote">
           Reúne las <strong>6 celdas del diagrama de bloques</strong> más{' '}
           <strong>planificación de CPU</strong> y <strong>contabilidad</strong> de la definición
-          completa (Cap. 3). El ciclo de vida en estados se muestra en la simulación siguiente.
+          completa. El ciclo de vida en estados se muestra en la simulación siguiente.
         </div>
-      </article>
+      </PresentationCard>
     </div>
   );
 }
