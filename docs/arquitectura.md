@@ -56,7 +56,7 @@ src/
   - `useProcessDemoController.ts`: coordina `usePlayback`, `useCpuTickAnimator` y `buildSimulationUpToStep`, exponiendo además `isDemoFinished` (`Secuencia finalizada`).
   - `useProcessManualController.ts`: `useReducer` con actualizaciones atómicas para modo manual (creación, ticks, validación de transiciones, alertas y pulso de cambio de contexto).
   - `useDiagramArrowsAndMotion.ts`: recalcula flechas SVG vía `ResizeObserver` y coreografía tokens en transición usando mapas de refs locales (sin depender de `document.getElementById`).
-- **`components/`**: `ProcessSimulatorView`, `ProcessNarrationBar`, `ProcessStateDiagram`, `ProcessControlFooter`, `AlertDialog`, `CanonicalPcbCard`, `GanttChartPanel`, `LiveContextSwitchPanel`, `ContextSwitchModal`, `TheoryModal`.
+- **`components/`**: `ProcessSimulatorView`, `ProcessNarrationBar`, `ProcessStateDiagram`, `ProcessControlFooter`, `AlertDialog`, `CanonicalPcbCard`, `GanttChartPanel`, `LiveContextSwitchPanel`.
 
 ### `features/inodes/`
 
@@ -74,7 +74,7 @@ src/
 
 - **`deckConfig.tsx`**: única fuente de verdad que asocia metadatos (`id`, `chapter`, `title`, `section`, `isSimStage`) y componente de cada una de las 11 ventanas.
 - **`components/`**: `PresentationDeck.tsx` y `DeckTopBar.tsx`.
-- **`slides/`**: `CoverSlide`, `ProcessMemoryPcbSlide`, `ContextSwitchTheorySlide`, `SchedulersCriteriaSlide`, `CpuPoliciesSlide`, `DirectoryFcbRamSlide`, `FcbAnatomySlide`, `AllocationCompareSlide`, `DiskFragmentationSlide`, `GuidedFileExampleSlide`.
+- **`slides/`**: `CoverSlide`, `ProcessMemoryPcbSlide`, `ContextSwitchTheorySlide`, `SchedulersCriteriaSlide`, `CpuPoliciesSlide`, `DirectoryFcbRamSlide`, `FcbAnatomySlide`, `DiskFragmentationSlide`, `AllocationCompareSlide`, `ClosingSlide`.
 
 ---
 
@@ -84,7 +84,7 @@ El proyecto centraliza las transiciones en **cuatro niveles claros**:
 
 1. **Navegación por pasos (`src/hooks/useStepNavigation.ts`):**
    - Maneja `{ index, direction: 'next' | 'prev' }`, límites seguros ante cambios dinámicos de `totalSteps`, `goTo`/`prev`/`next`/`reset` y atajos `ArrowLeft` / `ArrowRight` ignorando inputs editables.
-   - Lo utilizan `PresentationDeck` y `GuidedFileExampleSlide`.
+   - Lo utiliza `PresentationDeck`.
 2. **Reproducción automática temporal (`src/hooks/usePlayback.ts`):**
    - Administra temporizador de auto-avance, velocidad y pausa/reinicio, manteniendo `onAutoStep` en un ref interno (`latestAutoStepRef`) para evitar recrear timers o introducir refs auxiliares en quien lo consume.
    - Lo utilizan `useProcessDemoController` (Simulador de Procesos) y `AllocationCompareSlide` (comparador de asignación en disco).

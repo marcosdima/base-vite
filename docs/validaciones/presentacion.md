@@ -6,19 +6,19 @@ Registro contrastado contra las diapositivas seleccionadas de la cátedra (**Cap
 
 ## 1. Estructura Actual en 11 Ventanas
 
-| Ventana | Sección  | Archivo de Lámina / Vista             | Qué valida / expone                                                                                                                                              |
-| :-----: | :------- | :------------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-|  **1**  | Intro    | `slides/CoverSlide.tsx`               | Ejes del final y 4 características del SO (Monoprocesador, Fuertemente acoplado, Multiprogramación concurrente y Multiusuarios).                                 |
-|  **2**  | Procesos | `slides/ProcessMemoryPcbSlide.tsx`    | Programa vs. Proceso, esquema literal `Proceso en memoria` (`max`..`0`, `stack ↓`, espacio libre, `heap ↑`, `data`, `text`) y celdas del PCB.                    |
-|  **3**  | Procesos | `ProcessSimulatorView` (embebida)     | Ciclo de vida en 5 estados con guion atómico (`SCRIPT_LIFECYCLE_SHORT`), PCB en vivo y feedback `Secuencia finalizada`.                                          |
-|  **4**  | Procesos | `slides/ContextSwitchTheorySlide.tsx` | Diagrama SVG temporal (`save state into PCB₀` → `reload state from PCB₁`), 3 tareas del Despachador (_saltar a la dirección adecuada_) y composición del Estado. |
-|  **5**  | Procesos | `slides/SchedulersCriteriaSlide.tsx`  | 3 planificadores (largo/mediano/corto plazo), 4 circunstancias (`Non-preemptive` vs. `Preemptive`, estados en inglés mayúscula) y 5 criterios de evaluación.     |
-|  **6**  | Procesos | `slides/CpuPoliciesSlide.tsx`         | Round Robin (`q=12,6,1` y Gantt `q=20`), Prioridades (Hambruna/Envejecimiento) y MLQ/MLFQ (5 parámetros canónicos).                                              |
-|  **7**  | Inodos   | `slides/DirectoryFcbRamSlide.tsx`     | Directorios (lista lineal y hash con _bucket_), disociación Directorio vs. FCB y pipelines `open(nombre)` / `read(índice)` en RAM vs. Disco.                     |
-|  **8**  | Inodos   | `slides/FcbAnatomySlide.tsx`          | Inspección interactiva de los 6 campos canónicos del FCB reutilizando `fcbMetadata.ts` y `FcbMetaDiagramRenderer`.                                               |
-|  **9**  | Inodos   | `slides/AllocationCompareSlide.tsx`   | Comparador animado paralelo de Contigua (Mainframes), Ligada/FAT (Windows) e Indexada (UNIX) sobre el mismo archivo de 4 bloques.                                |
-| **10**  | Inodos   | `slides/DiskFragmentationSlide.tsx`   | Ventana dedicada a Fragmentación Externa, Fragmentación Interna y distinción frente a Overhead de Índices + espacio libre.                                       |
-| **11**  | Inodos   | `slides/GuidedFileExampleSlide.tsx`   | Recorrido interactivo de 5 pasos sobre `/home/catedra/so.txt` (`6 KB`, Inodo `#24581`, `#42`/`#87`) y accesos a simuladores completos.                           |
+| Ventana | Sección  | Archivo de Lámina / Vista             | Qué valida / expone                                                                                                                                                                                                    |
+| :-----: | :------- | :------------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|  **1**  | Intro    | `slides/CoverSlide.tsx`               | Ejes del final y 4 características del SO (Monoprocesador, Fuertemente acoplado, Multiprogramación concurrente y Multiusuarios).                                                                                       |
+|  **2**  | Procesos | `slides/ProcessMemoryPcbSlide.tsx`    | Programa vs. Proceso, esquema literal `Proceso en memoria` (`max`..`0`, `stack ↓`, espacio libre, `heap ↑`, `data`, `text`) y celdas del PCB.                                                                          |
+|  **3**  | Procesos | `ProcessSimulatorView` (embebida)     | Ciclo de vida en 5 estados con guion atómico (`SCRIPT_LIFECYCLE_SHORT`), PCB en vivo y feedback `Secuencia finalizada`.                                                                                                |
+|  **4**  | Procesos | `slides/ContextSwitchTheorySlide.tsx` | Diagrama SVG temporal (`Guardar estado en PCB₀` → `Recargar estado desde PCB₁`), 3 tareas del Despachador (_saltar a la dirección adecuada_), Estado y 3 eventos de salida (`interrupt`, `I/O or event wait`, `exit`). |
+|  **5**  | Procesos | `slides/SchedulersCriteriaSlide.tsx`  | 3 planificadores (largo/mediano/corto plazo), 4 circunstancias (`Non-preemptive` vs. `Preemptive`) y 5 criterios (`Tᵥ = F − L`, `Tₑ = Tᵥ − C`).                                                                        |
+|  **6**  | Procesos | `slides/CpuPoliciesSlide.tsx`         | Selector evolutivo de las 6 políticas: FCFS (Convoy), SJF/SRTF (estimación exponencial), Round Robin (Gantt `q=20`), Prioridades (Hambruna/Envejecimiento), MLQ y MLFQ.                                                |
+|  **7**  | Inodos   | `slides/DirectoryFcbRamSlide.tsx`     | Directorios (lista lineal y hash con _bucket_), disociación Directorio vs. FCB y pipelines `open(nombre)` / `read(índice)` en RAM vs. Disco.                                                                           |
+|  **8**  | Inodos   | `slides/FcbAnatomySlide.tsx`          | Inspección interactiva y animada de los 6 campos canónicos del FCB reutilizando `fcbMetadata.ts` y `FcbMetaDiagramRenderer`.                                                                                           |
+|  **9**  | Inodos   | `slides/DiskFragmentationSlide.tsx`   | Ventana previa a modelos de asignación: Fragmentación Externa (eliminada en FAT e Inodos), Fragmentación Interna (`rock_del_programador.txt`, 14 KB) y Overhead.                                                       |
+| **10**  | Inodos   | `slides/AllocationCompareSlide.tsx`   | Comparador animado paralelo de Contigua (Mainframes / Ext4 / Veritas), Ligada/FAT (MS-DOS / OS/2) e Indexada (UNIX 4 KB) sobre archivo de 4 bloques.                                                                   |
+| **11**  | Inodos   | `slides/ClosingSlide.tsx`             | Pantalla de cierre (`Fin de presentación.`), botones para volver al recorrido y accesos directos a los simuladores completos (`/processes`, `/inodes`, `/terminal`).                                                   |
 
 ---
 
@@ -57,7 +57,7 @@ Registro contrastado contra las diapositivas seleccionadas de la cátedra (**Cap
 ## 4. Procesos, Hilos y PCB (`ch3.pdf`)
 
 - **Hilos (Cap. 4):** fuera del recorte evaluado en esta exposición; no se incluye comparación sobre qué comparten los hilos ni qué conserva cada hilo.
-- **En alcance (`ch3.pdf`):** `Proceso en memoria`, PCB completo y cambio de contexto entre procesos (`save state into PCB₀` → `reload state from PCB₁`).
+- **En alcance (`ch3.pdf`):** `Proceso en memoria`, PCB completo y cambio de contexto entre procesos (`Guardar estado en PCB₀` → `Recargar estado desde PCB₁`).
 
 ---
 

@@ -42,7 +42,7 @@ Contenido contrastado en cinco bloques con las diapositivas oficiales de la cát
   `process state` | `process number (PID)` | `program counter` | `registers` | `memory limits` | `list of open files`
 - **Convención de Prioridades:** **Entero más pequeño = prioridad más alta** (por ejemplo, prioridad 1 es mayor que 5). _(Excepción solo en API Java/Win32 donde el rango es 1 a 10 invertido)._
 - **Cambio de Contexto (Context Switch):**
-  - Secuencia formal entre $P_0$ y $P_1$: `save state into PCB₀` ➔ `reload state from PCB₁`.
+  - Secuencia formal entre $P_0$ y $P_1$: `Guardar estado en PCB₀` (`save state into PCB₀`) ➔ `Recargar estado desde PCB₁` (`reload state from PCB₁`).
   - El "estado" preservado abarca principalmente los **registros de CPU** y el **contador de programa (PC)**.
 
 ---
@@ -99,13 +99,14 @@ Contenido contrastado en cinco bloques con las diapositivas oficiales de la cát
 - **A maximizar:**
   1. **Utilización de CPU:** Mantener el CPU tan ocupado como sea posible.
   2. **Rendimiento (Throughput):** `#` de procesos que completan su ejecución por unidad de tiempo.
-- **A minimizar:** 3. **Tiempo de vuelta (turnaround):** Cantidad de tiempo para ejecutar un proceso particular ($T_v = T_f - T_{ll}$). 4. **Tiempo de espera:** Suma de los intervalos que un proceso ha esperado en la cola de listos ($T_e = T_v - T_{\text{CPU}}$). 5. **Tiempo de respuesta:** Desde que se realiza la solicitud hasta que se produce la primera respuesta (ambientes tiempo-compartido).
+- **A minimizar:** 3. **Tiempo de vuelta (turnaround):** Cantidad de tiempo para ejecutar un proceso particular ($T_v = F - L$, donde $F$ es el instante de finalización y $L$ el de llegada). 4. **Tiempo de espera:** Suma de los intervalos que un proceso ha esperado en la cola de listos ($T_e = T_v - C$, donde $C$ es el uso de CPU). 5. **Tiempo de respuesta:** Desde que se realiza la solicitud hasta que se produce la primera respuesta (ambientes tiempo-compartido).
 
 ### Gráfica de Gantt y Práctica
 
 - Barra horizontal continua dividida en bloques contiguos (`P1`, `P2`, ...) con instantes clave marcados en la base desde `0`.
 - Tablas de cálculo con columnas canónicas: `Proceso`, `Llegada`, `Ráfaga` (y `Prioridad` / `Quantum`).
 - Promedios formales: $\overline{T}_e = \frac{\sum T_e}{n}$, $\overline{T}_v = \frac{\sum T_v}{n}$.
+- **Convención del simulador (`ticks` y ráfaga en SJF/SRTF):** Cada `tick` representa 1 unidad discreta de CPU equivalente a las unidades enteras (o ms) de los diagramas de Gantt de cátedra. Asimismo, al igual que en los ejercicios de pizarrón, cada proceso modela una única ráfaga conocida (salvo que se dispare `E/S espera` manualmente) para verificar las métricas exactas ($\overline{T}_e = 4$ en SJF, $\overline{T}_e = 3$ en SRTF), mientras que en un SO real la próxima ráfaga se estima mediante $S_{n+1}$.
 
 ---
 
