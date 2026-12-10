@@ -22,8 +22,7 @@ export function TerminalWorkspace({
   defaultHelpOpen = false,
   embeddedShortcuts,
 }: TerminalWorkspaceProps = {}) {
-  const { terminalRef, cwd, fsStats, procStats, lastAction, commands, runShortcut } =
-    useTerminalSession();
+  const { terminalRef, cwd, fsStats, procStats, commands, runShortcut } = useTerminalSession();
   const [isHelpOpen, setIsHelpOpen] = useState(defaultHelpOpen);
   const helpPanelId = useId();
   const showSidebar = showHelpPanel && isHelpOpen;
@@ -103,7 +102,6 @@ export function TerminalWorkspace({
           cwd={cwd}
           fsStats={fsStats}
           procStats={procStats}
-          lastAction={lastAction}
           onRunShortcut={runShortcut}
           onClose={() => setIsHelpOpen(false)}
         />

@@ -20,6 +20,7 @@ describe('TerminalPage', () => {
     expect(helpPanel).toBeInTheDocument();
     expect(within(helpPanel).getByText('Ayuda visual')).toBeInTheDocument();
     expect(within(helpPanel).getByText(/15\/64 usados/i)).toBeInTheDocument();
+    expect(within(helpPanel).queryByText(/Última acción/i)).not.toBeInTheDocument();
 
     // Collapse back using the header close button
     fireEvent.click(within(helpPanel).getByRole('button', { name: /Cerrar ayuda visual/i }));

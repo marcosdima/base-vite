@@ -1,7 +1,6 @@
 import { LuCpu, LuFolderTree, LuInfo, LuPlay, LuTerminal, LuX } from 'react-icons/lu';
 import type { FilesystemStats } from '@/features/os/filesystem';
 import type { SchedulingAlgorithm } from '@/features/processes/model/types';
-import type { ActionFeedback } from '../commands/fsCommands';
 import { CONSOLE_SHORTCUTS, FILE_SHORTCUTS, PROCESS_SHORTCUTS } from '../data/shortcuts';
 
 interface TerminalHelpSidebarProps {
@@ -13,7 +12,6 @@ interface TerminalHelpSidebarProps {
     algorithm: SchedulingAlgorithm;
     currentTime: number;
   };
-  lastAction: ActionFeedback;
   onRunShortcut: (command: string) => void;
   onClose?: () => void;
 }
@@ -23,7 +21,6 @@ export function TerminalHelpSidebar({
   cwd,
   fsStats,
   procStats,
-  lastAction,
   onRunShortcut,
   onClose,
 }: TerminalHelpSidebarProps) {
@@ -75,12 +72,6 @@ export function TerminalHelpSidebar({
             {procStats.algorithm} · t={procStats.currentTime}
           </span>
         </div>
-      </div>
-
-      <div className="terminal-action-card" aria-live="polite">
-        <span className="terminal-action-eyebrow">Última acción · {lastAction.command}</span>
-        <strong className="terminal-action-title">{lastAction.title}</strong>
-        <p className="terminal-action-detail">{lastAction.detail}</p>
       </div>
 
       <div className="terminal-shortcuts-group">
