@@ -97,9 +97,8 @@ export function AllocationCompareSlide() {
     <div className="alloc-stage-wrap">
       <div className="alloc-control-bar">
         <div className="alloc-control-info">
-          <strong>Comparación paralela (mismo archivo de 4 bloques L0..L3):</strong> lectura del
-          bloque lógico <code>L = 2</code> · <code>#4</code> y <code>#6</code> ocupados por otro
-          archivo.
+          <strong>Comparación paralela (archivo de 4 bloques L0..L3):</strong> lectura del bloque
+          lógico <code>L = 2</code> · <code>#4</code> y <code>#6</code> ocupados por otro archivo.
         </div>
         <div className="alloc-control-btns">
           <button
@@ -136,13 +135,13 @@ export function AllocationCompareSlide() {
           <div className="pres-alloc-head">
             <div>
               <h3>1. Asignación Contigua</h3>
-              <span className="alloc-era-tag era-blue">Ámbito: Mainframes</span>
+              <span className="alloc-era-tag era-blue">Mainframes · Ext4 / Veritas</span>
             </div>
-            <span className="pres-pill-badge">Inicio + Largo</span>
+            <span className="pres-pill-badge">start + length</span>
           </div>
 
           <div className="alloc-dir-entry">
-            <span>Entrada de directorio:</span>
+            <span>Estructura:</span>
             <code>inicio = #0 · longitud = 4</code>
           </div>
 
@@ -161,27 +160,28 @@ export function AllocationCompareSlide() {
             })}
           </div>
 
-          <div className="alloc-aux-box is-blocked">
-            <strong>Sin espacio contiguo para crecer (L4):</strong>
-            <span>
-              El bloque <code>#4</code> ya pertenece a <code>Otro</code> archivo: para agregar un
-              bloque habría que reubicar todo el archivo.
-            </span>
-          </div>
-
           <div className={`alloc-trace-box ${phase >= 1 ? 'is-done' : ''}`}>
             {phase === 0
-              ? 'Acceso directo: dirección física = inicio (#0) + L.'
-              : 'Paso 1/1: calcula #0 + 2 → lee directo Bloque #2 (acceso aleatorio O(1)).'}
+              ? 'Acceso aleatorio directo: bloque físico = inicio (#0) + desplazamiento (L).'
+              : 'Paso 1/1: calcula #0 + 2 → lee directo Bloque #2 (acceso aleatorio directo).'}
+          </div>
+
+          <div className="alloc-aux-box is-blocked is-bottom-note">
+            <strong>Crecimiento y variante moderna:</strong>
+            <span>
+              Si <code>#4</code> está ocupado, crecer exige reubicar todo el archivo. En sistemas
+              por extensión (<strong>Ext4, Veritas</strong>) usa una o más extensiones contiguas.
+            </span>
           </div>
 
           <div className="pres-pro-con">
             <div className="pres-pro">
-              <strong>Ventajas:</strong> Simple y permite <strong>acceso aleatorio</strong> directo.
+              <strong>Acceso y crecimiento:</strong> Acceso aleatorio directo; no crece en su lugar
+              salvo extensiones.
             </div>
             <div className="pres-con">
-              <strong>Desventajas:</strong> Desperdicia espacio (asignación dinámica) y{' '}
-              <strong>los archivos no pueden crecer</strong>.
+              <strong>Desperdicio / Frag.:</strong> Desperdicia espacio (asignación dinámica de
+              almacenamiento).
             </div>
           </div>
         </article>
@@ -190,14 +190,14 @@ export function AllocationCompareSlide() {
           <div className="pres-alloc-head">
             <div>
               <h3>2. Asignación Ligada / FAT</h3>
-              <span className="alloc-era-tag era-purple">Ámbito: Windows (MS-DOS / FAT)</span>
+              <span className="alloc-era-tag era-purple">MS-DOS y OS/2 (FAT)</span>
             </div>
             <span className="pres-pill-badge">Lista + −1</span>
           </div>
 
           <div className="alloc-dir-entry">
-            <span>Entrada de directorio:</span>
-            <code>bloque inicial = #0</code>
+            <span>Estructura:</span>
+            <code>inicio = #0 · tabla FAT 0..(N−1)</code>
           </div>
 
           <div className="pres-mini-disk" aria-label="Disco asignación ligada">
@@ -226,7 +226,7 @@ export function AllocationCompareSlide() {
           </div>
 
           <div className="alloc-aux-box">
-            <strong>Tabla FAT (encadena bloques hasta −1):</strong>
+            <strong>Ligada pura (DL / 511) vs. Tabla FAT (0 a N−1 bloques):</strong>
             <div className="alloc-table-strip font-mono">
               {FAT_ENTRIES.map((row) => {
                 const active = phase === row.phaseHit || (phase >= 3 && row.block === 2);
@@ -248,7 +248,8 @@ export function AllocationCompareSlide() {
           <div
             className={`alloc-trace-box ${phase >= 3 ? 'is-done' : phase >= 1 ? 'is-stepping' : ''}`}
           >
-            {phase === 0 && 'Para llegar a L2 hay que recorrer la cadena desde el inicio (#0).'}
+            {phase === 0 &&
+              'Sin acceso aleatorio: recorre punteros desde #0 (en ligada pura: DL / 511 en 512 palabras).'}
             {phase === 1 && 'Paso 1/3: lee #0 (L0) → siguiente puntero en FAT es #5…'}
             {phase === 2 && 'Paso 2/3: salta a #5 (L1) → siguiente puntero en FAT es #2…'}
             {phase >= 3 && 'Paso 3/3: tras 3 saltos secuenciales alcanza el Bloque #2 (L2).'}
@@ -256,12 +257,12 @@ export function AllocationCompareSlide() {
 
           <div className="pres-pro-con">
             <div className="pres-pro">
-              <strong>Ventajas:</strong> Solo dirección inicial y{' '}
-              <strong>no desperdicia espacio</strong> en el manejo de espacio libre.
+              <strong>Crecimiento:</strong> Encadena bloques libres sin reubicar; no desperdicia en
+              espacio libre.
             </div>
             <div className="pres-con">
-              <strong>Desventaja:</strong> <strong>Sin acceso aleatorio</strong> eficiente (recorre
-              punteros: <code>DL / 511</code> en bloques de 512 palabras).
+              <strong>Costo / Acceso:</strong> Sin acceso aleatorio; en FAT la tabla crece según el
+              n° total de bloques.
             </div>
           </div>
         </article>
@@ -270,14 +271,14 @@ export function AllocationCompareSlide() {
           <div className="pres-alloc-head">
             <div>
               <h3>3. Asignación Indexada (Inodos)</h3>
-              <span className="alloc-era-tag era-amber">Ámbito: UNIX</span>
+              <span className="alloc-era-tag era-amber">UNIX · Combinado 4K bytes/bloque</span>
             </div>
             <span className="pres-pill-badge">Bloque Índice</span>
           </div>
 
           <div className="alloc-dir-entry">
-            <span>Entrada de directorio / Inodo:</span>
-            <code>bloque índice = #3</code>
+            <span>Estructura:</span>
+            <code>bloque índice = #3 (DL / 512)</code>
           </div>
 
           <div className="pres-mini-disk" aria-label="Disco asignación indexada">
@@ -299,7 +300,7 @@ export function AllocationCompareSlide() {
           </div>
 
           <div className="alloc-aux-box">
-            <strong>Bloque Índice #3 (junta todos los punteros):</strong>
+            <strong>Bloque Índice #3 (reúne todos los apuntadores):</strong>
             <div className="alloc-table-strip font-mono">
               {INDEX_ENTRIES.map((entry) => {
                 const active = phase >= 1 && entry.slot === 2;
@@ -319,7 +320,7 @@ export function AllocationCompareSlide() {
             className={`alloc-trace-box ${phase >= 2 ? 'is-done' : phase === 1 ? 'is-stepping' : ''}`}
           >
             {phase === 0 &&
-              'Fórmulas (bloques de 512 palabras): DL/512 · DL/(512×511) · DL/(512×512).'}
+              'Acceso aleatorio (DL / 512). UNIX 4 KB: directos + indirección simple, doble y triple.'}
             {phase === 1 && 'Paso 1/2: consulta Bloque Índice #3 → entrada [2] apunta a #2…'}
             {phase >= 2 &&
               'Paso 2/2: salta directo a #2 (acceso aleatorio y crecimiento dinámico).'}
@@ -327,12 +328,12 @@ export function AllocationCompareSlide() {
 
           <div className="pres-pro-con">
             <div className="pres-pro">
-              <strong>Ventajas:</strong> Acceso aleatorio y crecimiento dinámico de archivos sin
-              reubicarlos.
+              <strong>Acceso y crecimiento:</strong> Acceso aleatorio y crecimiento dinámico sin
+              fragmentación externa.
             </div>
             <div className="pres-con">
-              <strong>Desventaja:</strong> <strong>Sobrecarga del bloque índice</strong> (espacio
-              extra para almacenar punteros).
+              <strong>Desperdicio / Límite:</strong> Sobrecarga del bloque índice y tope si se usa
+              un solo bloque índice.
             </div>
           </div>
         </article>

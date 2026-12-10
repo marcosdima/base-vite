@@ -128,6 +128,7 @@ export function PresentationDeck() {
   }, [isLast, next, runNavigation]);
 
   const activeSlide = SLIDE_DECK[slideIdx] ?? SLIDE_DECK[0]!;
+  const ActiveSlideComponent = activeSlide.Component;
 
   useLayoutEffect(() => {
     const pending = pendingTransitionRef.current;
@@ -241,7 +242,7 @@ export function PresentationDeck() {
             activeSlide.isSimStage ? 'is-sim-stage' : ''
           }`.trim()}
         >
-          {activeSlide.render()}
+          <ActiveSlideComponent onGoTo={handleGoTo} onPrev={handlePrev} />
         </div>
       </div>
     </section>

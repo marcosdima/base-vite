@@ -165,29 +165,29 @@ export function ContextSwitchTheorySlide() {
 
             {/* Flecha 1: P0 -> SO */}
             <path
-              d="M 152 82 L 318 128"
+              d="M 152 82 L 308 128"
               fill="none"
               stroke="#fbbf24"
               strokeWidth="2.2"
               markerEnd="url(#cs-arr-amber)"
             />
             <text
-              x="224"
+              x="220"
               y="90"
               textAnchor="middle"
               fill="#fde68a"
               fontSize="10.5"
               fontWeight="700"
-              transform="rotate(15.5 224 90)"
+              transform="rotate(16.4 220 90)"
             >
               Evento de salida
             </text>
 
             {/* Contenedor punteado sin relleno: Latencia de despacho */}
             <rect
-              x="300"
+              x="294"
               y="92"
-              width="240"
+              width="252"
               height="110"
               rx="10"
               fill="none"
@@ -217,9 +217,9 @@ export function ContextSwitchTheorySlide() {
             </text>
 
             <rect
-              x="322"
+              x="312"
               y="114"
-              width="196"
+              width="216"
               height="30"
               rx="7"
               fill="#0c263b"
@@ -231,17 +231,17 @@ export function ContextSwitchTheorySlide() {
               y="133"
               textAnchor="middle"
               fill="#7dd3fc"
-              fontSize="11.5"
+              fontSize="11"
               fontFamily="var(--font-mono)"
               fontWeight="700"
             >
-              save state into PCB₀
+              Guardar estado en PCB₀
             </text>
 
             <rect
-              x="322"
+              x="312"
               y="156"
-              width="196"
+              width="216"
               height="30"
               rx="7"
               fill="#0b2922"
@@ -253,16 +253,16 @@ export function ContextSwitchTheorySlide() {
               y="175"
               textAnchor="middle"
               fill="#6ee7b7"
-              fontSize="11.5"
+              fontSize="11"
               fontFamily="var(--font-mono)"
               fontWeight="700"
             >
-              reload state from PCB₁
+              Recargar estado desde PCB₁
             </text>
 
             {/* Flecha 2: SO -> P1 */}
             <path
-              d="M 518 174 L 684 220"
+              d="M 528 174 L 684 220"
               fill="none"
               stroke="#34d399"
               strokeWidth="2.2"
@@ -321,29 +321,29 @@ export function ContextSwitchTheorySlide() {
 
             {/* Flecha 3: P1 -> SO */}
             <path
-              d="M 688 238 L 522 282"
+              d="M 688 238 L 532 282"
               fill="none"
               stroke="#fbbf24"
               strokeWidth="2.2"
               markerEnd="url(#cs-arr-amber)"
             />
             <text
-              x="608"
+              x="612"
               y="248"
               textAnchor="middle"
               fill="#fde68a"
               fontSize="10.5"
               fontWeight="700"
-              transform="rotate(-14.8 608 248)"
+              transform="rotate(-15.7 612 248)"
             >
               Evento de salida
             </text>
 
-            {/* Segundo intercambio: save PCB1 + reload PCB0 */}
+            {/* Segundo intercambio: guardar PCB1 + recargar PCB0 */}
             <rect
-              x="322"
+              x="312"
               y="266"
-              width="196"
+              width="216"
               height="30"
               rx="7"
               fill="#0c263b"
@@ -355,17 +355,17 @@ export function ContextSwitchTheorySlide() {
               y="285"
               textAnchor="middle"
               fill="#7dd3fc"
-              fontSize="11.5"
+              fontSize="11"
               fontFamily="var(--font-mono)"
               fontWeight="700"
             >
-              save state into PCB₁
+              Guardar estado en PCB₁
             </text>
 
             <rect
-              x="322"
+              x="312"
               y="308"
-              width="196"
+              width="216"
               height="30"
               rx="7"
               fill="#0b2922"
@@ -377,16 +377,16 @@ export function ContextSwitchTheorySlide() {
               y="327"
               textAnchor="middle"
               fill="#6ee7b7"
-              fontSize="11.5"
+              fontSize="11"
               fontFamily="var(--font-mono)"
               fontWeight="700"
             >
-              reload state from PCB₀
+              Recargar estado desde PCB₀
             </text>
 
             {/* Flecha 4: SO -> P0 */}
             <path
-              d="M 322 326 L 156 362"
+              d="M 312 326 L 156 362"
               fill="none"
               stroke="#38bdf8"
               strokeWidth="2.2"
@@ -457,7 +457,7 @@ export function ContextSwitchTheorySlide() {
 
         <PresentationCard accent="purple">
           <h3>Planificador vs. Despachador</h3>
-          <p>
+          <p className="pres-prose-card">
             El <strong>planificador de corto plazo</strong> elige qué proceso de <code>READY</code>{' '}
             sigue; el <strong>despachador</strong> entrega físicamente la CPU. La{' '}
             <strong>latencia de despacho</strong> es el tiempo que toma detener un proceso e iniciar
@@ -469,7 +469,7 @@ export function ContextSwitchTheorySlide() {
           <h3>
             ¿Qué compone el <span className="pres-highlight-cyan">Estado</span> preservado?
           </h3>
-          <p>
+          <p className="pres-prose-card">
             Principalmente los <strong>registros de CPU</strong> (acumuladores, puntero de pila{' '}
             <code>SP</code>, códigos de condición / <code>PSW</code>) y el{' '}
             <strong>Contador de Programa (PC)</strong>.
@@ -478,24 +478,42 @@ export function ContextSwitchTheorySlide() {
 
         <PresentationCard accent="amber">
           <h3>
-            <span className="pres-highlight-amber">Evento de salida</span> de CPU
+            <span className="pres-highlight-amber">Eventos de salida</span> de CPU
           </h3>
-          <div className="cs-exit-reasons-grid">
-            <div className="cs-exit-chip">
-              <strong>Fin de quantum</strong>
-              <span>Vuelve a READY por reloj.</span>
+          <div className="cs-exit-events-list">
+            <div className="cs-exit-row is-save">
+              <div className="cs-exit-row-head">
+                <strong>interrupt (Apropiación / Preemptive)</strong>
+                <span className="cs-exit-dest font-mono">→ READY</span>
+              </div>
+              <p>
+                Por <strong>fin de quantum</strong> (RR) o por llegar un proceso con{' '}
+                <strong>mayor prioridad / menor ráfaga restante</strong> (SRTF). Guarda estado en
+                PCB y recarga el PCB entrante.
+              </p>
             </div>
-            <div className="cs-exit-chip">
-              <strong>Espera de E/S</strong>
-              <span>Syscall bloqueante a WAITING.</span>
+
+            <div className="cs-exit-row is-save">
+              <div className="cs-exit-row-head">
+                <strong>I/O or event wait (Espera de E/S)</strong>
+                <span className="cs-exit-dest font-mono">→ WAITING</span>
+              </div>
+              <p>
+                Llamada al sistema (<em>system call</em>) por solicitud de E/S o evento. Guarda
+                estado en PCB, pasa a cola de espera y recarga el siguiente listo.
+              </p>
             </div>
-            <div className="cs-exit-chip">
-              <strong>Apropiación</strong>
-              <span>Desalojado por mayor prioridad.</span>
-            </div>
-            <div className="cs-exit-chip">
-              <strong>Finalización</strong>
-              <span>Termina ejecución (TERMINATED).</span>
+
+            <div className="cs-exit-row is-exit">
+              <div className="cs-exit-row-head">
+                <strong>exit (Terminación)</strong>
+                <span className="cs-exit-dest font-mono">→ TERMINATED</span>
+              </div>
+              <p>
+                Última instrucción (<code>exit</code>). <strong>No preserva contexto</strong> para
+                reanudar: entrega retorno al padre (<code>wait</code>), el{' '}
+                <strong>SO libera recursos</strong> y recarga el próximo PCB.
+              </p>
             </div>
           </div>
         </PresentationCard>

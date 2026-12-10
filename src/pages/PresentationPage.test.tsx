@@ -16,7 +16,7 @@ describe('PresentationPage', () => {
     vi.useRealTimers();
   });
 
-  it('renders the 11-slide presentation with updated cover, context switch, schedulers/criteria, and so.txt walkthrough', () => {
+  it('renders the 11-slide presentation with all validated updates and closing slide', () => {
     render(<PresentationPage />);
 
     // Slide 1: Portada (sin botón CTA y con 4 características del SO)
@@ -36,7 +36,7 @@ describe('PresentationPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: /^Multiusuarios$/i })).toBeInTheDocument();
 
-    // Slide 2: Proceso en memoria (con explicación del espacio libre) y PCB sin gráfico redundante de estados
+    // Slide 2: Proceso en memoria y PCB sin el chip inferior removido
     fireEvent.click(screen.getByRole('tab', { name: '2' }));
     expect(document.getElementById('pres-counter')).toHaveTextContent('2 / 11');
     expect(
@@ -45,15 +45,16 @@ describe('PresentationPage', () => {
     expect(screen.getByLabelText(/Diagrama Proceso en memoria/i)).toBeInTheDocument();
     expect(screen.getByText(/Espacio libre compartido/i)).toBeInTheDocument();
     expect(
-      screen.queryByLabelText(/Diagrama dirigido de 5 estados y 6 transiciones/i),
+      screen.queryByText(/Reúne las 6 celdas del diagrama de bloques/i),
     ).not.toBeInTheDocument();
     expect(document.querySelector('.pres-stage')).toHaveClass('enter-next');
 
-    // Slide 3: Simulación Ciclo de Vida atómica con feedback de finalización al terminar
+    // Slide 3: Simulación Ciclo de Vida atómica con foco dinámico en PCB (P1 -> P2) y feedback de cierre
     fireEvent.keyDown(window, { key: 'ArrowRight' });
     expect(document.getElementById('pres-counter')).toHaveTextContent('3 / 11');
     expect(screen.getByText(/Ciclo de Vida · Creación \(NEW\)/i)).toBeInTheDocument();
     expect(document.getElementById('pcb-inspector')).not.toHaveClass('is-hidden');
+    expect(document.getElementById('pcb-pid-title')).toHaveTextContent('P1');
 
     vi.useFakeTimers();
     const stepBtn = document.getElementById('btn-step')!;
@@ -64,46 +65,61 @@ describe('PresentationPage', () => {
         advanceFrames(260);
       }
     }
+    expect(document.getElementById('pcb-pid-title')).toHaveTextContent('P2');
     expect(document.getElementById('proc-finish-badge')).toHaveTextContent(/Secuencia finalizada/i);
     vi.useRealTimers();
 
-    // Slide 4: Teoría Cambio de Contexto (título limpio, sin chip Eje temporal, SVG secuencial + Saltar)
+    // Slide 4: Teoría Cambio de Contexto en español capitalizado + 3 eventos de salida consistentes
     fireEvent.click(screen.getByRole('tab', { name: '4' }));
     expect(document.getElementById('pres-counter')).toHaveTextContent('4 / 11');
     expect(
       screen.getByRole('heading', { level: 3, name: /^Cambio de Contexto$/i }),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/Eje temporal/i)).not.toBeInTheDocument();
-    expect(screen.getByLabelText(/Diagrama secuencial de cambio de contexto/i)).toBeInTheDocument();
+    expect(screen.queryByText(/save state into/i)).not.toBeInTheDocument();
+    expect(screen.getByText('Guardar estado en PCB₀')).toBeInTheDocument();
+    expect(screen.getByText('Recargar estado desde PCB₁')).toBeInTheDocument();
+    expect(screen.getByText(/interrupt \(Apropiación \/ Preemptive\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/I\/O or event wait \(Espera de E\/S\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/exit \(Terminación\)/i)).toBeInTheDocument();
     expect(screen.getByText(/Saltar a la dirección adecuada/i)).toBeInTheDocument();
-    expect(screen.queryByText(/Brincar/i)).not.toBeInTheDocument();
 
     // Back navigation via ArrowLeft applies enter-prev
     fireEvent.keyDown(window, { key: 'ArrowLeft' });
     expect(document.getElementById('pres-counter')).toHaveTextContent('3 / 11');
     expect(document.querySelector('.pres-stage')).toHaveClass('enter-prev');
 
-    // Slide 5 & 6: Planificadores/Criterios (estados en inglés mayúscula y Non-preemptive) y Políticas CPU
+    // Slide 5: Planificadores sin chip 'swap out / in' y fórmulas claras sin T_X
     fireEvent.click(screen.getByRole('tab', { name: '5' }));
     expect(document.getElementById('pres-counter')).toHaveTextContent('5 / 11');
+    expect(screen.queryByText(/^swap out \/ in$/i)).not.toBeInTheDocument();
     expect(screen.getByText(/No apropiativo \(Non-preemptive\)/i)).toBeInTheDocument();
     expect(screen.getByText(/Apropiativo \(Preemptive\)/i)).toBeInTheDocument();
-    expect(screen.queryByText(/Cooperativo/i)).not.toBeInTheDocument();
-    expect(screen.getByText('RUNNING → WAITING')).toBeInTheDocument();
-    expect(screen.getByText('RUNNING → READY')).toBeInTheDocument();
-    expect(screen.getByText('WAITING → READY')).toBeInTheDocument();
-    expect(screen.getByText('RUNNING → TERMINATED')).toBeInTheDocument();
-    expect(screen.getByText(/Los 5 Criterios de Evaluación de CPU/i)).toBeInTheDocument();
+    expect(screen.getByText('Tᵥ = F − L')).toBeInTheDocument();
+    expect(screen.getByText('Tₑ = Tᵥ − C')).toBeInTheDocument();
+    expect(screen.queryByText(/T_CPU|T_f|T_ll/i)).not.toBeInTheDocument();
 
+    // Slide 6: 6 Políticas de CPU (FCFS -> SJF/SRTF -> RR -> Prioridades -> MLQ -> MLFQ)
     fireEvent.click(screen.getByRole('tab', { name: '6' }));
+    expect(screen.getByText(/1\. FCFS \(First-Come, First-Served\)/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Efecto Convoy/i).length).toBeGreaterThanOrEqual(1);
+
+    fireEvent.click(screen.getByRole('tab', { name: /SJF \/ SRTF/i }));
+    expect(screen.getAllByText(/S\(n\+1\) = w · T\(n\)/i).length).toBeGreaterThanOrEqual(1);
+
+    fireEvent.click(screen.getByRole('tab', { name: /Round Robin \(RR\)/i }));
     expect(screen.getByLabelText(/Gantt Round Robin con quantum 20/i)).toBeInTheDocument();
 
-    // Slide 7: Directorio (bucket en vez de cubeta) + operaciones open y read
+    fireEvent.click(screen.getByRole('tab', { name: /Multinivel Retroalim\. \(MLFQ\)/i }));
+    expect(
+      screen.getByText(/6\. Colas Multinivel con Retroalimentación \(MLFQ\)/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/5 parámetros/i)).not.toBeInTheDocument();
+
+    // Slide 7: Directorio + operaciones open y read
     fireEvent.click(screen.getByRole('tab', { name: '7' }));
     expect(
       screen.getByRole('heading', { level: 3, name: /¿Qué es un Directorio\?/i }),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/cubeta/i)).not.toBeInTheDocument();
     expect(screen.getByText(/bucket/i)).toBeInTheDocument();
     expect(screen.getAllByText(/open\(nombre\)/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/read\(índice\)/i).length).toBeGreaterThanOrEqual(1);
@@ -117,32 +133,41 @@ describe('PresentationPage', () => {
       within(fcbInspector).getByLabelText(/Diagrama de desglose del campo mode/i),
     ).toBeInTheDocument();
 
-    // Slide 9: Comparador de asignación sin card de fragmentación inferior
+    // Slide 9: Fragmentación Externa (FAT + Inodos) e Interna (rock_del_programador.txt 14 KB)
     fireEvent.click(screen.getByRole('tab', { name: '9' }));
-    expect(screen.getByText(/Ámbito: Mainframes/i)).toBeInTheDocument();
-    expect(screen.getByText(/Ámbito: Windows/i)).toBeInTheDocument();
-    expect(screen.getByText(/Ámbito: UNIX/i)).toBeInTheDocument();
-    expect(screen.queryByText(/Espacio libre y fragmentación:/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/1\. Fragmentación Externa/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/En asignación ligada \/ FAT e indexada \(Inodos\):/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/2\. Fragmentación Interna/i)).toBeInTheDocument();
+    expect(screen.getByText(/rock_del_programador\.txt/i)).toBeInTheDocument();
+    expect(screen.getByText(/2 KB frag\. interna/i)).toBeInTheDocument();
+    expect(screen.getByText(/Overhead de índices ≠ Fragmentación/i)).toBeInTheDocument();
+
+    // Slide 10: Comparador de asignación con contenido validado
+    fireEvent.click(screen.getByRole('tab', { name: '10' }));
+    expect(screen.getByText(/Mainframes · Ext4 \/ Veritas/i)).toBeInTheDocument();
+    expect(screen.getByText(/MS-DOS y OS\/2 \(FAT\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/UNIX · Combinado 4K bytes\/bloque/i)).toBeInTheDocument();
     fireEvent.click(document.getElementById('btn-alloc-run')!);
     expect(screen.getByText(/lee directo Bloque #2/i)).toBeInTheDocument();
 
-    // Slide 10: Ventana dedicada de Fragmentación Externa, Interna y Overhead
-    fireEvent.click(screen.getByRole('tab', { name: '10' }));
-    expect(screen.getByText(/1\. Fragmentación Externa/i)).toBeInTheDocument();
-    expect(screen.getByText(/2\. Fragmentación Interna/i)).toBeInTheDocument();
-    expect(screen.getByText(/Overhead de índices ≠ Fragmentación/i)).toBeInTheDocument();
-
-    // Slide 11: Ejemplo guiado so.txt + barra de cierre a simulaciones completas
+    // Slide 11: Cierre de presentación y accesos directos a simuladores
     fireEvent.click(screen.getByRole('tab', { name: '11' }));
     expect(document.getElementById('pres-counter')).toHaveTextContent('11 / 11');
     expect(
-      screen.getByText(/El proceso invoca open\("\/home\/catedra\/so\.txt"\)/i),
+      screen.getByRole('heading', { level: 2, name: /Fin de presentación\./i }),
     ).toBeInTheDocument();
-    fireEvent.click(document.getElementById('btn-example-next')!);
-    expect(screen.getByText(/Con el nombre accedemos al número de FCB/i)).toBeInTheDocument();
-    fireEvent.click(document.getElementById('btn-example-next')!);
-    expect(screen.getByText(/sin cargar los bloques de datos/i)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Abrir Simulador de Inodos/i })).toBeInTheDocument();
-    expect(document.querySelector('.terminal-page-fullscreen')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Volver a la lámina anterior/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Volver al inicio/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Simulador de Procesos/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Simulador de Inodos/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Terminal POSIX/i })).toBeInTheDocument();
+
+    // Back button returns to slide 10
+    fireEvent.click(screen.getByRole('button', { name: /Volver a la lámina anterior/i }));
+    expect(document.getElementById('pres-counter')).toHaveTextContent('10 / 11');
   });
 });

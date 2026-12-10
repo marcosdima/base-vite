@@ -24,7 +24,6 @@ export function SchedulersCriteriaSlide() {
             <div className="sched-planner-item">
               <div className="row-head">
                 <strong>Mediano plazo</strong>
-                <span className="tag-chip font-mono">swap out / in</span>
               </div>
               <p>
                 Retira (<code>swap out</code>) o reingresa (<code>swap in</code>) temporalmente
@@ -135,8 +134,11 @@ export function SchedulersCriteriaSlide() {
               <span className="crit-dir">↓ Minimizar</span>
               <strong>Tiempo de vuelta (Tᵥ)</strong>
             </div>
-            <p>Estancia total desde que ingresa hasta que finaliza el proceso.</p>
-            <div className="crit-metric font-mono">Tᵥ = T_f − T_ll</div>
+            <p>
+              Estancia total desde la llegada (<code>L</code>) hasta la finalización (<code>F</code>
+              ) del proceso.
+            </p>
+            <div className="crit-metric font-mono">Tᵥ = F − L</div>
           </div>
 
           <div className="crit-tile is-min">
@@ -145,9 +147,10 @@ export function SchedulersCriteriaSlide() {
               <strong>Tiempo de espera (Tₑ)</strong>
             </div>
             <p>
-              Suma de intervalos que el proceso espera en la cola <code>READY</code>.
+              Suma de intervalos en cola <code>READY</code>: vuelta (<code>Tᵥ</code>) menos uso de
+              CPU (<code>C</code>).
             </p>
-            <div className="crit-metric font-mono">Tₑ = Tᵥ − T_CPU</div>
+            <div className="crit-metric font-mono">Tₑ = Tᵥ − C</div>
           </div>
 
           <div className="crit-tile is-min">

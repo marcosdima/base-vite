@@ -20,7 +20,7 @@ export function ProcessMemoryPcbSlide() {
           <h3>
             <LuCpu /> ¿Qué es un Proceso?
           </h3>
-          <p>
+          <p className="pres-prose-lead">
             Un proceso es un <strong>programa en ejecución</strong>: una entidad activa en memoria
             que incluye <strong>contador de programa</strong>, <strong>stack</strong> y{' '}
             <strong>sección de datos</strong>, a diferencia de un archivo ejecutable en disco
@@ -92,7 +92,7 @@ export function ProcessMemoryPcbSlide() {
             <h3>
               <LuFileCode /> Bloque de Control de Proceso (PCB)
             </h3>
-            <p>
+            <p className="pres-prose-card">
               Estructura del sistema operativo que almacena toda la información asociada a cada
               proceso para suspenderlo y reanudarlo sin pérdida de contexto.
             </p>
@@ -110,12 +110,6 @@ export function ProcessMemoryPcbSlide() {
               <span>{field.desc}</span>
             </div>
           ))}
-        </div>
-
-        <div className="pcb-struct-footnote">
-          Reúne las <strong>6 celdas del diagrama de bloques</strong> más{' '}
-          <strong>planificación de CPU</strong> y <strong>contabilidad</strong> de la definición
-          completa. El ciclo de vida en estados se muestra en la simulación siguiente.
         </div>
       </PresentationCard>
     </div>

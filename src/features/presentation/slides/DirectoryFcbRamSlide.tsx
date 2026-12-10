@@ -10,7 +10,7 @@ export function DirectoryFcbRamSlide() {
             <h3>
               <LuFolderOpen /> ¿Qué es un Directorio?
             </h3>
-            <p>
+            <p className="pres-prose-card">
               Estructura del sistema de archivos que actúa como{' '}
               <strong>índice de correspondencia</strong> entre el{' '}
               <strong>nombre legible del archivo</strong> y su referencia al <strong>FCB</strong>.
@@ -42,7 +42,7 @@ export function DirectoryFcbRamSlide() {
             <h3>
               <LuFileCode /> Archivo y FCB (Inodo)
             </h3>
-            <p>
+            <p className="pres-prose-card">
               Un <strong>archivo</strong> agrupa datos persistentes. El <strong>FCB</strong> (Inodo
               en UNIX) concentra sus metadatos y punteros físicos,{' '}
               <strong>sin almacenar el nombre</strong>.

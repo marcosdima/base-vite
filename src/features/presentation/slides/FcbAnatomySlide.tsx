@@ -74,7 +74,7 @@ export function FcbAnatomySlide() {
           </span>
         </div>
 
-        <div className="fcb-detail-diagram">
+        <div key={`${activeField.id}-diagram`} className="fcb-detail-diagram fcb-panel-animated">
           <FcbMetaDiagramRenderer
             metaId={activeField.id}
             metadata={metadata}
@@ -83,10 +83,10 @@ export function FcbAnatomySlide() {
           />
         </div>
 
-        <div className="fcb-detail-bottom">
+        <div key={`${activeField.id}-bottom`} className="fcb-detail-bottom fcb-panel-animated">
           <div className="fcb-role-box">
             <strong>¿Para qué lo usa el sistema operativo?</strong>
-            <p>{activeField.kernelRole}</p>
+            <p className="pres-prose-card">{activeField.kernelRole}</p>
           </div>
           <div className="fcb-cmd-box font-mono">
             <span>Comando Linux:</span>
