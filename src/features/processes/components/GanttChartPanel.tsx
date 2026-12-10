@@ -284,8 +284,10 @@ export const GanttChartPanel: React.FC<GanttChartPanelProps> = ({
                       onClick={() => onSelectPid?.(row.pid)}
                     >
                       <td className="cell-proc">
-                        <span className="table-proc-dot" style={{ background: color }} />
-                        <strong>P{row.pid}</strong>
+                        <span className="cell-proc-inner">
+                          <span className="table-proc-dot" style={{ background: color }} />
+                          <strong>P{row.pid}</strong>
+                        </span>
                       </td>
                       <td>{row.arrivalTime}</td>
                       <td>
@@ -336,8 +338,10 @@ export const GanttChartPanel: React.FC<GanttChartPanelProps> = ({
               <tfoot>
                 <tr className="tfoot-average-row">
                   <td colSpan={4} className="cell-avg-label">
-                    <LuCircleCheck /> Promedios del Sistema (n = {summary.completedCount} /{' '}
-                    {summary.totalCount}):
+                    <span className="cell-avg-inner">
+                      <LuCircleCheck /> Promedios del Sistema (n = {summary.completedCount} /{' '}
+                      {summary.totalCount}):
+                    </span>
                   </td>
                   <td className="cell-avg-val val-cyan" title="Tiempo promedio de espera">
                     <strong>

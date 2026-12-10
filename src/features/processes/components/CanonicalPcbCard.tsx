@@ -15,6 +15,8 @@ interface CanonicalPcbCardProps {
   pcb: ProcessControlBlock;
   algorithm: SchedulingAlgorithm;
   quantum: number;
+  agingInterval?: number | null;
+  waitTicks?: number;
   mode: 'demo' | 'manual';
   onUpdateField?: (field: 'priority' | 'burst_time', delta: number) => void;
   onClose?: () => void;
@@ -33,6 +35,8 @@ export const CanonicalPcbCard: React.FC<CanonicalPcbCardProps> = ({
   pcb,
   algorithm,
   quantum,
+  agingInterval = null,
+  waitTicks = 0,
   mode,
   onUpdateField,
   onClose,
@@ -176,6 +180,15 @@ export const CanonicalPcbCard: React.FC<CanonicalPcbCardProps> = ({
                   )}
                   <span className="prio-rule-hint">(1 = máxima)</span>
                 </div>
+                {agingInterval !== null && (
+                  <span className="pcb-aging-hint">
+                    Aging activo (+1 cada {agingInterval}t
+                    {pcb.state === 'READY' && pcb.priority > 1
+                      ? ` · espera ${waitTicks}/${agingInterval}t`
+                      : ''}
+                    )
+                  </span>
+                )}
               </div>
             )}
 

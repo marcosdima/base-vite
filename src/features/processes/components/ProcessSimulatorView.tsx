@@ -242,6 +242,9 @@ export function ProcessSimulatorView({
     setIsPresetsOpen(false);
     setSelectedPid(null);
     manual.clearTransition();
+    if (newMode === 'manual' && manual.manualSnapshot.algorithm !== algorithm) {
+      manual.setManualAlgorithm(algorithm);
+    }
   };
 
   const handleAlgoChange = (newAlgo: SchedulingAlgorithm) => {
@@ -337,6 +340,8 @@ export function ProcessSimulatorView({
                 pcb={selectedPcb}
                 algorithm={algorithm}
                 quantum={activeSnapshot.quantum}
+                agingInterval={activeSnapshot.aging_interval ?? null}
+                waitTicks={activeSnapshot.ready_wait_ticks?.[selectedPcb.pid] ?? 0}
                 mode={mode}
                 onUpdateField={(field, delta) => {
                   if (mode === 'manual' && selectedPid !== null) {
@@ -382,9 +387,12 @@ export function ProcessSimulatorView({
           demoStepIdx={demo.demoStepIdx}
           totalDemoSteps={demo.currentScript.length}
           isPlaying={demo.isPlaying}
+          isCpuWorking={Boolean(demo.cpuWork)}
           speed={demo.speed}
           isDemoFinished={demo.isDemoFinished}
           manualClockTime={manual.manualSnapshot.current_time}
+          manualProcessCount={Object.keys(manual.manualSnapshot.pcbs).length}
+          manualAgingInterval={manual.manualSnapshot.aging_interval ?? null}
           onTogglePresets={() => setIsPresetsOpen((open) => !open)}
           onSelectPreset={handleSelectPreset}
           onChangeAlgo={handleAlgoChange}
@@ -397,6 +405,9 @@ export function ProcessSimulatorView({
           onCreateProcess={() => manual.handleCreateProcess(algorithm)}
           onManualTick={manual.handleManualTick}
           onManualReset={() => manual.handleManualReset(algorithm)}
+          onToggleManualAging={() =>
+            manual.handleToggleManualAging(algorithm, manual.manualSnapshot.aging_interval ?? null)
+          }
           onManualTransition={(action) =>
             manual.handleManualTransition(action, algorithm, selectedPid)
           }

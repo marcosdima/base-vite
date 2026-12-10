@@ -308,11 +308,81 @@ describe('ProcessLifecycleSimulation', () => {
 
     for (const preset of COURSE_PRESETS) {
       const sim = new ProcessLifecycleSimulation();
+      // Step 0 always starts with newly created processes in NEW (not already RUNNING)
+      const step0Sim = new ProcessLifecycleSimulation();
+      step0Sim.rebuild(preset.steps[0]!.events);
+      expect(step0Sim.running).toBeNull();
+      expect(step0Sim.ready_queue).toHaveLength(0);
+
+      // Every created process must appear in NEW before being admitted, never mix ticks with create,
+      // and never skip READY straight into RUNNING in a single step
+      let prevStates: Record<number, string> = {};
+      const stepCheckSim = new ProcessLifecycleSimulation();
+      for (const step of preset.steps) {
+        const hasTick = step.events.some((e) => e.type === 'tick');
+        const hasCreate = step.events.some((e) => e.type === 'create');
+        expect(hasTick && hasCreate).toBe(false);
+
+        const createdPids = step.events.filter((e) => e.type === 'create').map((e) => e.pid);
+        const admittedPids = new Set(
+          step.events.filter((e) => e.type === 'admit').map((e) => e.pid),
+        );
+        for (const pid of createdPids) {
+          expect(admittedPids.has(pid)).toBe(false);
+        }
+
+        for (const evt of step.events) {
+          stepCheckSim.applyEvent(evt);
+        }
+        const currStates: Record<number, string> = {};
+        for (const pcb of Object.values(stepCheckSim.pcbs)) {
+          currStates[pcb.pid] = pcb.state;
+          if (prevStates[pcb.pid] === 'NEW') {
+            expect(pcb.state).not.toBe('RUNNING');
+          }
+        }
+        prevStates = currStates;
+      }
+
       sim.rebuild(preset.steps.flatMap((s) => s.events));
       const { summary } = computeProcessMetrics(sim.getStateSnapshot());
-      expect(summary.completedCount).toBe(summary.totalCount);
-      expect(summary.averageWaitingTime).toBe(expectedAvgWait[preset.id]);
+      if (preset.id === 'priority-starvation') {
+        expect(summary.totalCount).toBe(10);
+        expect(summary.completedCount).toBe(9);
+        expect(sim.pcbs[2]?.state).toBe('READY');
+        expect(sim.pcbs[2]?.priority).toBe(5);
+        expect(sim.ready_queue).toEqual([2]);
+      } else if (preset.id === 'priority-aging') {
+        expect(summary.totalCount).toBe(6);
+        expect(summary.completedCount).toBe(5);
+        expect(sim.pcbs[2]?.state).toBe('TERMINATED');
+        expect(sim.pcbs[2]?.priority).toBe(1);
+        expect(sim.pcbs[6]?.state).toBe('READY');
+      } else {
+        expect(summary.completedCount).toBe(summary.totalCount);
+        expect(summary.averageWaitingTime).toBe(expectedAvgWait[preset.id]);
+      }
     }
+  });
+
+  it('increases priority gradually for processes waiting in READY when PRIORITY aging is enabled', () => {
+    const sim = new ProcessLifecycleSimulation();
+    sim.rebuild([
+      { type: 'set_algorithm', payload: { algorithm: 'PRIORITY', agingInterval: 2 } },
+      { type: 'create', pid: 1, priority: 1, burst_time: 4 },
+      { type: 'create', pid: 2, priority: 5, burst_time: 2 },
+      { type: 'admit', pid: 1 },
+      { type: 'admit', pid: 2 },
+      { type: 'dispatch', pid: 1 },
+      { type: 'tick' },
+      { type: 'tick' }, // t=2: P2 waited 2 ticks -> prio 5 -> 4
+      { type: 'tick' },
+      { type: 'tick' }, // t=4: P2 waited 2 more ticks -> prio 4 -> 3, P1 exits
+    ]);
+
+    expect(sim.pcbs[1]?.state).toBe('TERMINATED');
+    expect(sim.pcbs[2]?.state).toBe('READY');
+    expect(sim.pcbs[2]?.priority).toBe(3);
   });
 
   it('rejects io_wait, interrupt, exit, and kill cleanly without undefined PID messages when CPU is idle or PID is omitted', () => {

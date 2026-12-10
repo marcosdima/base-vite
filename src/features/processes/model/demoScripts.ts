@@ -4,6 +4,202 @@ function repeatTicks(count: number): ProcessEvent[] {
   return Array.from({ length: count }, () => ({ type: 'tick' as const }));
 }
 
+function buildPriorityStarvationSteps(): DemoStep[] {
+  const steps: DemoStep[] = [
+    {
+      events: [
+        { type: 'set_algorithm', payload: { algorithm: 'PRIORITY', agingInterval: null } },
+        { type: 'create', pid: 1, priority: 1, burst_time: 2 },
+        { type: 'create', pid: 2, priority: 5, burst_time: 2 },
+      ],
+      tag: 'Prioridades · Llegada inicial (t=0)',
+      text: 'En t=0 llegan P1 (prioridad=1, alta) y P2 (prioridad=5, baja) en NEW.',
+      focusPid: 2,
+    },
+    {
+      events: [
+        { type: 'admit', pid: 1 },
+        { type: 'admit', pid: 2 },
+      ],
+      transition: 'Admitir',
+      tag: 'Prioridades · Admisión [P1, P2]',
+      text: 'Ambos pasan a READY: P1 queda primero (prio=1) y P2 último (prio=5).',
+      focusPid: 2,
+    },
+    {
+      events: [{ type: 'dispatch', pid: 1 }],
+      transition: 'Despachar',
+      tag: 'Prioridades · Despacho P1',
+      text: 'P1 toma la CPU. P2 queda esperando en READY.',
+      focusPid: 2,
+    },
+    {
+      events: repeatTicks(2),
+      transition: 'Salir',
+      tag: 'Prioridades · Salida P1 (t=2)',
+      text: 'P1 completa su ráfaga en t=2 mientras P2 sigue esperando en READY.',
+      focusPid: 2,
+    },
+  ];
+
+  for (let pid = 3; pid <= 10; pid += 1) {
+    const startT = (pid - 2) * 2;
+    const endT = startT + 2;
+    steps.push(
+      {
+        events: [{ type: 'create', pid, priority: 1, burst_time: 2 }],
+        tag: `Prioridades · t=${startT} (Llega P${pid})`,
+        text: `En t=${startT} llega P${pid} (prioridad=1) en NEW cuando P2 parecía próximo a ejecutar.`,
+        focusPid: 2,
+      },
+      {
+        events: [{ type: 'admit', pid }],
+        transition: 'Admitir',
+        tag: `Prioridades · P${pid} adelanta a P2`,
+        text: `Al ingresar a READY con prio=1, P${pid} se ubica delante de P2 (prio=5).`,
+        focusPid: 2,
+      },
+      {
+        events: [{ type: 'dispatch', pid }],
+        transition: 'Despachar',
+        tag: `Prioridades · Despacho P${pid}`,
+        text: `El planificador despacha a P${pid}. P2 permanece postergado en READY.`,
+        focusPid: 2,
+      },
+      {
+        events: repeatTicks(2),
+        transition: 'Salir',
+        tag:
+          pid === 10
+            ? 'Hambruna · P2 quedó en espera continua'
+            : `Prioridades · Salida P${pid} (t=${endT})`,
+        text:
+          pid === 10
+            ? `P10 termina en t=${endT}. P1 y P3..P10 completaron, pero P2 (prio=5) sufrió hambruna continua en READY sin ejecutar ni un ciclo.`
+            : `P${pid} termina en t=${endT} y P2 continúa atrapado en READY (lleva ${endT} ticks esperando).`,
+        focusPid: 2,
+      },
+    );
+  }
+
+  return steps;
+}
+
+function buildPriorityAgingSteps(): DemoStep[] {
+  const steps: DemoStep[] = [
+    {
+      events: [
+        { type: 'set_algorithm', payload: { algorithm: 'PRIORITY', agingInterval: 2 } },
+        { type: 'create', pid: 1, priority: 1, burst_time: 2 },
+        { type: 'create', pid: 2, priority: 5, burst_time: 2 },
+      ],
+      tag: 'Aging · Llegada inicial (t=0)',
+      text: 'Mismo escenario con Aging activado (+1 prioridad cada 2 ticks en READY). Llegan P1 (prio=1) y P2 (prio=5).',
+      focusPid: 2,
+    },
+    {
+      events: [
+        { type: 'admit', pid: 1 },
+        { type: 'admit', pid: 2 },
+      ],
+      transition: 'Admitir',
+      tag: 'Aging · Admisión [P1, P2]',
+      text: 'Ambos pasan a READY. P2 comienza con la prioridad más baja (5).',
+      focusPid: 2,
+    },
+    {
+      events: [{ type: 'dispatch', pid: 1 }],
+      transition: 'Despachar',
+      tag: 'Aging · Despacho P1',
+      text: 'P1 ejecuta primero mientras el reloj empieza a contar la espera de P2.',
+      focusPid: 2,
+    },
+    {
+      events: repeatTicks(2),
+      transition: 'Salir',
+      tag: 'Aging · P2 sube a prioridad 4 (t=2)',
+      text: 'P1 termina en t=2. Tras esperar 2 ticks en READY, Aging sube a P2 de prioridad 5 → 4.',
+      focusPid: 2,
+    },
+  ];
+
+  const boostNotes: Record<number, { t: number; newPrio: number }> = {
+    3: { t: 4, newPrio: 3 },
+    4: { t: 6, newPrio: 2 },
+    5: { t: 8, newPrio: 1 },
+  };
+
+  for (const pid of [3, 4, 5]) {
+    const startT = (pid - 2) * 2;
+    const boost = boostNotes[pid]!;
+    steps.push(
+      {
+        events: [{ type: 'create', pid, priority: 1, burst_time: 2 }],
+        tag: `Aging · t=${startT} (Llega P${pid})`,
+        text: `En t=${startT} llega P${pid} (prioridad=1) en NEW.`,
+        focusPid: 2,
+      },
+      {
+        events: [{ type: 'admit', pid }],
+        transition: 'Admitir',
+        tag: `Aging · Admisión P${pid}`,
+        text: `P${pid} (prio=1) entra delante de P2 (prio=${boost.newPrio + 1}).`,
+        focusPid: 2,
+      },
+      {
+        events: [{ type: 'dispatch', pid }],
+        transition: 'Despachar',
+        tag: `Aging · Despacho P${pid}`,
+        text: `P${pid} toma la CPU. P2 sigue acumulando tiempo en READY.`,
+        focusPid: 2,
+      },
+      {
+        events: repeatTicks(2),
+        transition: 'Salir',
+        tag: `Aging · P2 sube a prioridad ${boost.newPrio} (t=${boost.t})`,
+        text:
+          boost.newPrio === 1
+            ? `P${pid} termina en t=${boost.t}. P2 acumula otros 2 ticks y alcanza prioridad máxima 2 → 1.`
+            : `P${pid} termina en t=${boost.t}. P2 sube su prioridad (${boost.newPrio + 1} → ${boost.newPrio}).`,
+        focusPid: 2,
+      },
+    );
+  }
+
+  // At t=8, P6 (prio=1) arrives, but P2 (now prio=1 and older in READY) wins dispatch
+  steps.push(
+    {
+      events: [{ type: 'create', pid: 6, priority: 1, burst_time: 2 }],
+      tag: 'Aging · t=8 (Llega P6)',
+      text: 'En t=8 llega P6 (prio=1), pero P2 ya alcanzó prioridad=1 por envejecimiento.',
+      focusPid: 2,
+    },
+    {
+      events: [{ type: 'admit', pid: 6 }],
+      transition: 'Admitir',
+      tag: 'Aging · P2 lidera la cola READY',
+      text: 'P6 entra detrás de P2 en READY porque ambos tienen prio=1 y P2 esperó más tiempo.',
+      focusPid: 2,
+    },
+    {
+      events: [{ type: 'dispatch', pid: 2 }],
+      transition: 'Despachar',
+      tag: 'Aging · P2 toma la CPU (Resuelto)',
+      text: 'El envejecimiento evitó la hambruna: P2 por fin es despachado a RUNNING.',
+      focusPid: 2,
+    },
+    {
+      events: repeatTicks(2),
+      transition: 'Salir',
+      tag: 'Aging · Salida P2 y fin (t=10)',
+      text: 'P2 completa su ejecución en t=10 y pasa a TERMINATED (P6 queda listo en READY). El envejecimiento evitó la hambruna.',
+      focusPid: 2,
+    },
+  );
+
+  return steps;
+}
+
 export const SCRIPT_FCFS: DemoStep[] = [
   {
     events: [
@@ -290,26 +486,48 @@ export const SCRIPT_SRTF: DemoStep[] = [
     text: 'Se despacha a P1 a la CPU.',
   },
   {
-    events: [...repeatTicks(2), { type: 'create', pid: 2, burst_time: 2 }],
-    tag: 'SRTF · Llegada de P2 en t=2',
-    text: 'P1 ejecuta 2 ciclos y en t=2 llega P2 con una ráfaga estimada menor que el tiempo restante de P1.',
+    events: repeatTicks(2),
+    tag: 'SRTF · Ejecuta P1 (t=0→2)',
+    text: 'P1 ejecuta 2 ciclos en la CPU (le restan 4t).',
   },
   {
-    events: [{ type: 'admit', pid: 2 }],
+    events: [{ type: 'create', pid: 2, burst_time: 2 }],
+    tag: 'SRTF · Llegada de P2 en t=2',
+    text: 'En t=2 llega P2 en estado NEW con una ráfaga estimada de 2t.',
+  },
+  {
+    events: [{ type: 'admit', pid: 2, deferPreempt: true }],
+    transition: 'Admitir',
+    tag: 'SRTF · Admisión P2 (READY)',
+    text: 'P2 ingresa a READY (2t < 4t restantes de P1): por ser SRTF apropiativo, ahora debe desalojar a P1.',
+  },
+  {
+    events: [{ type: 'interrupt', pid: 1 }],
     transition: 'Interrumpir',
     tag: 'SRTF · interrupt (menor ráfaga)',
-    text: 'Como P2 necesita menos tiempo (2) que el restante de P1 (4), SRTF dispara interrupt: guarda el estado de P1 en PCB hacia READY y despacha a P2.',
+    text: 'SRTF dispara interrupt sobre P1 y guarda su estado en PCB hacia READY.',
   },
   {
-    events: [...repeatTicks(1), { type: 'create', pid: 3, burst_time: 3 }],
+    events: [{ type: 'dispatch', pid: 2 }],
+    transition: 'Despachar',
+    tag: 'SRTF · Despacho P2',
+    text: 'El despachador recarga el PCB de P2 y le entrega la CPU.',
+  },
+  {
+    events: repeatTicks(1),
+    tag: 'SRTF · Ejecuta P2 (t=2→3)',
+    text: 'P2 ejecuta 1 ciclo en CPU (le resta 1t).',
+  },
+  {
+    events: [{ type: 'create', pid: 3, burst_time: 3 }],
     tag: 'SRTF · Llegada de P3 en t=3',
-    text: 'P2 ejecuta 1 ciclo y en t=3 llega P3.',
+    text: 'En t=3 llega P3 en estado NEW con una ráfaga estimada de 3t.',
   },
   {
     events: [{ type: 'admit', pid: 3 }],
     transition: 'Admitir',
     tag: 'SRTF · Sin Desalojo',
-    text: 'P3 (3) necesita más tiempo que el restante de P2 (1), así que P2 sigue en CPU y P3 espera en READY.',
+    text: 'P3 (3t) necesita más tiempo que el restante de P2 (1t), así que P2 sigue en CPU y P3 espera en READY.',
   },
   {
     events: repeatTicks(1),
@@ -349,7 +567,7 @@ export const SCRIPT_SRTF: DemoStep[] = [
 export const COURSE_PRESETS: ProcessPreset[] = [
   {
     id: 'convoy-fcfs',
-    label: 'Efecto Convoy (24, 3, 3)',
+    label: 'Efecto Convoy',
     badge: 'FCFS · T̄e = 17t',
     algorithm: 'FCFS',
     description:
@@ -415,7 +633,7 @@ export const COURSE_PRESETS: ProcessPreset[] = [
   },
   {
     id: 'optimal-fcfs',
-    label: 'Sin Efecto Convoy (3, 3, 24)',
+    label: 'Sin Efecto Convoy',
     badge: 'FCFS · T̄e = 3t',
     algorithm: 'FCFS',
     description:
@@ -481,7 +699,7 @@ export const COURSE_PRESETS: ProcessPreset[] = [
   },
   {
     id: 'sjf-catedra',
-    label: 'SJF No Apropiativo (0,2,4,5)',
+    label: 'SJF No Apropiativo',
     badge: 'SJF · T̄e = 4t',
     algorithm: 'SJF',
     description: 'Ejercicio clásico: llegadas 0, 2, 4, 5 con ráfagas 7, 4, 1, 4 sin desalojo.',
@@ -490,11 +708,21 @@ export const COURSE_PRESETS: ProcessPreset[] = [
         events: [
           { type: 'set_algorithm', payload: { algorithm: 'SJF' } },
           { type: 'create', pid: 1, burst_time: 7 },
-          { type: 'admit', pid: 1 },
-          { type: 'dispatch', pid: 1 },
         ],
-        tag: 'SJF Cátedra · t=0 (P1)',
-        text: 'En t=0 llega P1 y toma la CPU.',
+        tag: 'SJF Cátedra · t=0 (Llega P1)',
+        text: 'En t=0 llega P1 en estado NEW con una ráfaga estimada de 7t.',
+      },
+      {
+        events: [{ type: 'admit', pid: 1 }],
+        transition: 'Admitir',
+        tag: 'SJF Cátedra · Admisión P1',
+        text: 'P1 es admitido en la cola READY.',
+      },
+      {
+        events: [{ type: 'dispatch', pid: 1 }],
+        transition: 'Despachar',
+        tag: 'SJF Cátedra · Despacho P1',
+        text: 'El despachador entrega la CPU a P1.',
       },
       {
         events: repeatTicks(2),
@@ -502,13 +730,15 @@ export const COURSE_PRESETS: ProcessPreset[] = [
         text: 'P1 ejecuta 2 ciclos de su ráfaga de 7t (le restan 5t).',
       },
       {
-        events: [
-          { type: 'create', pid: 2, burst_time: 4 },
-          { type: 'admit', pid: 2 },
-        ],
+        events: [{ type: 'create', pid: 2, burst_time: 4 }],
+        tag: 'SJF Cátedra · t=2 (Llega P2)',
+        text: 'En t=2 llega P2 en estado NEW con una ráfaga estimada de 4t.',
+      },
+      {
+        events: [{ type: 'admit', pid: 2 }],
         transition: 'Admitir',
-        tag: 'SJF Cátedra · t=2 (llega P2)',
-        text: 'En t=2 llega P2 (ráfaga 4), pero como SJF es no apropiativo no desaloja a P1.',
+        tag: 'SJF Cátedra · Admisión P2',
+        text: 'P2 ingresa a READY, pero como SJF es no apropiativo no desaloja a P1.',
       },
       {
         events: repeatTicks(2),
@@ -516,27 +746,31 @@ export const COURSE_PRESETS: ProcessPreset[] = [
         text: 'P1 avanza hasta t=4 mientras P2 espera en READY (a P1 le restan 3t).',
       },
       {
-        events: [
-          { type: 'create', pid: 3, burst_time: 1 },
-          { type: 'admit', pid: 3 },
-        ],
+        events: [{ type: 'create', pid: 3, burst_time: 1 }],
+        tag: 'SJF Cátedra · t=4 (Llega P3)',
+        text: 'En t=4 llega P3 en estado NEW con una ráfaga estimada de 1t.',
+      },
+      {
+        events: [{ type: 'admit', pid: 3 }],
         transition: 'Admitir',
-        tag: 'SJF Cátedra · t=4 (llega P3)',
-        text: 'En t=4 llega P3 (ráfaga 1) y queda primero en READY por ser más corto que P2.',
+        tag: 'SJF Cátedra · Admisión P3',
+        text: 'P3 ingresa a READY y queda primero en la cola por ser más corto que P2 (1t < 4t).',
       },
       {
         events: repeatTicks(1),
         tag: 'SJF Cátedra · Ejecuta P1 (t=4→5)',
-        text: 'P1 ejecuta 1 ciclo más hasta t=5 (le restan 2t).',
+        text: 'P1 ejecuta 1 ciclo hasta t=5 (le restan 2t).',
       },
       {
-        events: [
-          { type: 'create', pid: 4, burst_time: 4 },
-          { type: 'admit', pid: 4 },
-        ],
+        events: [{ type: 'create', pid: 4, burst_time: 4 }],
+        tag: 'SJF Cátedra · t=5 (Llega P4)',
+        text: 'En t=5 llega P4 en estado NEW con una ráfaga estimada de 4t.',
+      },
+      {
+        events: [{ type: 'admit', pid: 4 }],
         transition: 'Admitir',
-        tag: 'SJF Cátedra · t=5 (llega P4)',
-        text: 'En t=5 llega P4 (ráfaga 4) y se ubica en READY detrás de P3 y P2.',
+        tag: 'SJF Cátedra · Admisión P4',
+        text: 'P4 ingresa a READY detrás de P3 (1t) y P2 (4t).',
       },
       {
         events: repeatTicks(2),
@@ -584,7 +818,7 @@ export const COURSE_PRESETS: ProcessPreset[] = [
   },
   {
     id: 'srtf-catedra',
-    label: 'SRTF Apropiativo (0,2,4,5)',
+    label: 'SRTF Apropiativo',
     badge: 'SRTF · T̄e = 3t',
     algorithm: 'SRTF',
     description:
@@ -594,39 +828,77 @@ export const COURSE_PRESETS: ProcessPreset[] = [
         events: [
           { type: 'set_algorithm', payload: { algorithm: 'SRTF' } },
           { type: 'create', pid: 1, burst_time: 7 },
-          { type: 'admit', pid: 1 },
-          { type: 'dispatch', pid: 1 },
         ],
-        tag: 'SRTF Cátedra · t=0 (P1)',
-        text: 'En t=0 llega P1 y comienza a ejecutar.',
+        tag: 'SRTF Cátedra · t=0 (Llega P1)',
+        text: 'En t=0 llega P1 en estado NEW con una ráfaga estimada de 7t.',
+      },
+      {
+        events: [{ type: 'admit', pid: 1 }],
+        transition: 'Admitir',
+        tag: 'SRTF Cátedra · Admisión P1',
+        text: 'P1 es admitido en la cola READY.',
+      },
+      {
+        events: [{ type: 'dispatch', pid: 1 }],
+        transition: 'Despachar',
+        tag: 'SRTF Cátedra · Despacho P1',
+        text: 'El despachador entrega la CPU a P1.',
       },
       {
         events: repeatTicks(2),
         tag: 'SRTF Cátedra · Ejecuta P1 (t=0→2)',
-        text: 'P1 ejecuta 2 ciclos en CPU; le restan 5 ciclos de su ráfaga original (7t).',
+        text: 'P1 ejecuta 2 ciclos en CPU (le restan 5t).',
       },
       {
-        events: [
-          { type: 'create', pid: 2, burst_time: 4 },
-          { type: 'admit', pid: 2 },
-        ],
+        events: [{ type: 'create', pid: 2, burst_time: 4 }],
+        tag: 'SRTF Cátedra · t=2 (Llega P2)',
+        text: 'En t=2 llega P2 en estado NEW con una ráfaga estimada de 4t.',
+      },
+      {
+        events: [{ type: 'admit', pid: 2, deferPreempt: true }],
+        transition: 'Admitir',
+        tag: 'SRTF Cátedra · Admisión P2 (READY)',
+        text: 'P2 ingresa a READY (4t < 5t restantes de P1): por ser SRTF apropiativo, ahora debe desalojar a P1.',
+      },
+      {
+        events: [{ type: 'interrupt', pid: 1 }],
         transition: 'Interrumpir',
         tag: 'SRTF Cátedra · t=2 · interrupt (menor ráfaga)',
-        text: 'En t=2 llega P2 (4t < 5t restantes de P1): SRTF dispara interrupt, guarda P1 hacia READY y despacha a P2.',
+        text: 'SRTF dispara interrupt sobre P1 y guarda su estado en PCB hacia READY.',
+      },
+      {
+        events: [{ type: 'dispatch', pid: 2 }],
+        transition: 'Despachar',
+        tag: 'SRTF Cátedra · Despacho P2',
+        text: 'El despachador recarga el PCB de P2 y le entrega la CPU.',
       },
       {
         events: repeatTicks(2),
         tag: 'SRTF Cátedra · Ejecuta P2 (t=2→4)',
-        text: 'P2 ejecuta 2 ciclos en CPU; le restan 2 ciclos de su ráfaga (4t).',
+        text: 'P2 ejecuta 2 ciclos en CPU (le restan 2t).',
       },
       {
-        events: [
-          { type: 'create', pid: 3, burst_time: 1 },
-          { type: 'admit', pid: 3 },
-        ],
+        events: [{ type: 'create', pid: 3, burst_time: 1 }],
+        tag: 'SRTF Cátedra · t=4 (Llega P3)',
+        text: 'En t=4 llega P3 en estado NEW con una ráfaga estimada de 1t.',
+      },
+      {
+        events: [{ type: 'admit', pid: 3, deferPreempt: true }],
+        transition: 'Admitir',
+        tag: 'SRTF Cátedra · Admisión P3 (READY)',
+        text: 'P3 ingresa a READY (1t < 2t restantes de P2): por ser SRTF apropiativo, corresponde desalojar a P2.',
+      },
+      {
+        events: [{ type: 'interrupt', pid: 2 }],
         transition: 'Interrumpir',
         tag: 'SRTF Cátedra · t=4 · interrupt (menor ráfaga)',
-        text: 'En t=4 llega P3 (1t < 2t restantes de P2): SRTF dispara interrupt, guarda P2 hacia READY y despacha a P3.',
+        text: 'SRTF dispara interrupt sobre P2 y guarda su estado en PCB hacia READY.',
+      },
+      {
+        events: [{ type: 'dispatch', pid: 3 }],
+        transition: 'Despachar',
+        tag: 'SRTF Cátedra · Despacho P3',
+        text: 'El despachador recarga el PCB de P3 y le entrega la CPU.',
       },
       {
         events: repeatTicks(1),
@@ -635,13 +907,15 @@ export const COURSE_PRESETS: ProcessPreset[] = [
         text: 'P3 ejecuta 1 ciclo, completa su ráfaga en t=5 (Te = 0) y pasa a TERMINATED.',
       },
       {
-        events: [
-          { type: 'create', pid: 4, burst_time: 4 },
-          { type: 'admit', pid: 4 },
-        ],
-        transition: 'Admitir',
+        events: [{ type: 'create', pid: 4, burst_time: 4 }],
         tag: 'SRTF Cátedra · t=5 (Llega P4)',
-        text: 'En t=5 llega P4 (4t) e ingresa a READY detrás de P2 (2t restantes).',
+        text: 'En t=5 llega P4 en estado NEW con una ráfaga estimada de 4t.',
+      },
+      {
+        events: [{ type: 'admit', pid: 4 }],
+        transition: 'Admitir',
+        tag: 'SRTF Cátedra · Admisión P4',
+        text: 'P4 ingresa a READY detrás de P2 (2t restantes).',
       },
       {
         events: [{ type: 'dispatch', pid: 2 }],
@@ -680,6 +954,24 @@ export const COURSE_PRESETS: ProcessPreset[] = [
         text: 'P1 termina en t=16 (Te = 9). Promedio T̄e = (9 + 1 + 0 + 2) / 4 = 3t (SJF daba 4t).',
       },
     ],
+  },
+  {
+    id: 'priority-starvation',
+    label: 'Prioridades · Hambruna',
+    badge: 'P2 en espera (hasta P10)',
+    algorithm: 'PRIORITY',
+    description:
+      'P1 y P2 (prio=5) llegan al inicio, pero siguen entrando P3..P10 con prio=1: P2 sufre hambruna continua en READY.',
+    steps: buildPriorityStarvationSteps(),
+  },
+  {
+    id: 'priority-aging',
+    label: 'Prioridades · Solución Aging',
+    badge: 'Aging +1 cada 2t',
+    algorithm: 'PRIORITY',
+    description:
+      'Mismo flujo con Aging activado: P2 sube de prio 5 → 1 conforme pasa el tiempo hasta tomar la CPU antes que P6 y finalizar.',
+    steps: buildPriorityAgingSteps(),
   },
 ];
 

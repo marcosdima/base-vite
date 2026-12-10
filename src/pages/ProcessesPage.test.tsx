@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { act, fireEvent, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '../test/render';
@@ -30,8 +31,12 @@ describe('ProcessesPage', () => {
     expect(screen.queryByText(/Cambio de Contexto/i)).not.toBeInTheDocument();
   });
 
-  it('steps through the demo script when clicking step button', () => {
+  it('steps through the demo script, locks Reiniciar until started, and hides Demostración button', () => {
     render(<ProcessesPage />);
+
+    expect(document.getElementById('tab-demo')).not.toBeInTheDocument();
+    const resetBtn = document.getElementById('btn-reset-demo')!;
+    expect(resetBtn).toBeDisabled();
 
     const stepBtn = document.getElementById('btn-step');
     expect(stepBtn).toBeInTheDocument();
@@ -42,6 +47,7 @@ describe('ProcessesPage', () => {
     // Step forward: P1, P2, P3 admitted to READY
     if (stepBtn) fireEvent.click(stepBtn);
     expect(screen.getByText(/FCFS · Admisión/i)).toBeInTheDocument();
+    expect(resetBtn).not.toBeDisabled();
 
     // Step forward: P1 dispatched to RUNNING
     if (stepBtn) fireEvent.click(stepBtn);
@@ -52,21 +58,44 @@ describe('ProcessesPage', () => {
     expect(screen.getByText(/FCFS · Admisión/i)).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'ArrowRight' });
     expect(screen.getByText(/FCFS · Despachar P1/i)).toBeInTheDocument();
+
+    // Reset returns to step 0 and locks Reiniciar again
+    fireEvent.click(resetBtn);
+    expect(resetBtn).toBeDisabled();
   });
 
-  it('switches to manual mode and creates a process', () => {
-    render(<ProcessesPage />);
+  it('switches to manual mode under StrictMode, creates up to 6 processes cleanly, and toggles back', () => {
+    render(
+      <StrictMode>
+        <ProcessesPage />
+      </StrictMode>,
+    );
 
-    const manualTab = document.getElementById('tab-manual');
+    const manualTab = document.getElementById('tab-manual')!;
     expect(manualTab).toBeInTheDocument();
-    if (manualTab) fireEvent.click(manualTab);
+    fireEvent.click(manualTab);
+    expect(manualTab).toHaveAttribute('aria-pressed', 'true');
 
-    expect(screen.getByText(/Crear Proceso/i)).toBeInTheDocument();
-    const addBtn = document.getElementById('btn-add-proc');
-    if (addBtn) fireEvent.click(addBtn);
+    const addBtn = document.getElementById('btn-add-proc')!;
+    expect(addBtn).toHaveTextContent(/Crear Proceso \(0\/6\)/i);
 
-    // New process P1 created
-    expect(document.getElementById('proc-token-1')).toBeInTheDocument();
+    for (let pid = 1; pid <= 6; pid += 1) {
+      fireEvent.click(addBtn);
+      expect(document.getElementById(`proc-token-${pid}`)).toBeInTheDocument();
+    }
+
+    expect(screen.queryByText(/ya existe/i)).not.toBeInTheDocument();
+    expect(addBtn).toHaveTextContent(/Crear Proceso \(6\/6\)/i);
+    expect(addBtn).toBeDisabled();
+
+    // Limpiar resets the counter and allows creating again
+    fireEvent.click(document.getElementById('btn-reset-manual')!);
+    expect(addBtn).not.toBeDisabled();
+    expect(addBtn).toHaveTextContent(/Crear Proceso \(0\/6\)/i);
+
+    // Clicking Modo Manual again returns to demo mode (with Reproducir button)
+    fireEvent.click(manualTab);
+    expect(document.getElementById('btn-play')).toBeInTheDocument();
   });
 
   it('filters PCB inspector fields to match the active scheduler and supports SJF', () => {
@@ -185,10 +214,10 @@ describe('ProcessesPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'SRTF' }));
     expect(screen.getByText(/SRTF · Llegada en t=0/i)).toBeInTheDocument();
 
-    // Open Presets de Cátedra menu and load Efecto Convoy (24, 3, 3)
+    // Open Presets de Cátedra menu and load Efecto Convoy
     const presetsBtn = document.getElementById('btn-presets-menu')!;
     fireEvent.click(presetsBtn);
-    const convoyOption = screen.getByRole('menuitem', { name: /Efecto Convoy \(24, 3, 3\)/i });
+    const convoyOption = screen.getByRole('menuitem', { name: /^Efecto Convoy/i });
     fireEvent.click(convoyOption);
 
     // Preset starts from step 0 (not already finished)
@@ -228,5 +257,67 @@ describe('ProcessesPage', () => {
     expect(document.getElementById('btn-open-gantt')).toBeInTheDocument();
     expect(document.getElementById('btn-open-theory')).not.toBeInTheDocument();
     expect(document.getElementById('btn-step')).toBeInTheDocument();
+  });
+
+  it('includes priority starvation and aging presets and supports manual Aging toggle', () => {
+    render(<ProcessesPage />);
+
+    // Open Presets de Cátedra menu and verify both Priority presets exist
+    fireEvent.click(document.getElementById('btn-presets-menu')!);
+    expect(screen.getByRole('menuitem', { name: /Prioridades · Hambruna/i })).toBeInTheDocument();
+    const agingOption = screen.getByRole('menuitem', { name: /Prioridades · Solución Aging/i });
+    expect(agingOption).toBeInTheDocument();
+
+    fireEvent.click(agingOption);
+    expect(screen.getByText(/Aging · Llegada inicial/i)).toBeInTheDocument();
+
+    // Select P2 in diagram and check priority + active aging hint in PCB inspector
+    fireEvent.click(document.getElementById('proc-token-2')!);
+    const inspector = document.getElementById('pcb-inspector')!;
+    expect(within(inspector).getByText(/Aging activo \(\+1 cada 2t\)/i)).toBeInTheDocument();
+
+    // Switch to manual mode with PRIORITY and toggle Aging button
+    fireEvent.click(document.getElementById('tab-manual')!);
+    const agingBtn = document.getElementById('btn-toggle-aging')!;
+    expect(agingBtn).toHaveTextContent(/Aging \(\+1\/2t\): OFF/i);
+    fireEvent.click(agingBtn);
+    expect(agingBtn).toHaveTextContent(/Aging \(\+1\/2t\): ON/i);
+    expect(agingBtn).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('paginates state boxes into groups of 6 with dot matrix when processes exceed 6', () => {
+    vi.useFakeTimers();
+    render(<ProcessesPage />);
+
+    fireEvent.click(document.getElementById('btn-presets-menu')!);
+    fireEvent.click(screen.getByRole('menuitem', { name: /Prioridades · Hambruna/i }));
+
+    const stepBtn = document.getElementById('btn-step') as HTMLButtonElement;
+    for (let i = 0; i < 80; i += 1) {
+      if (stepBtn.disabled) break;
+      fireEvent.click(stepBtn);
+      if (screen.queryByText(/CPU trabajando\.\.\./i)) {
+        fireEvent.click(stepBtn);
+        advanceFrames(260);
+      }
+      expect(document.querySelectorAll('#list-TERMINATED .proc-token').length).toBeLessThanOrEqual(
+        6,
+      );
+    }
+
+    expect(stepBtn).toBeDisabled();
+    const terminatedNode = document.getElementById('node-TERMINATED')!;
+    const dots = within(terminatedNode).getAllByRole('tab');
+    expect(dots).toHaveLength(2);
+    expect(dots[1]).toHaveAttribute('aria-selected', 'true');
+    expect(document.querySelectorAll('#list-TERMINATED .proc-token')).toHaveLength(3);
+
+    fireEvent.click(dots[0]);
+    expect(dots[0]).toHaveAttribute('aria-selected', 'true');
+    expect(document.querySelectorAll('#list-TERMINATED .proc-token')).toHaveLength(6);
+
+    fireEvent.click(dots[1]);
+    expect(dots[1]).toHaveAttribute('aria-selected', 'true');
+    expect(document.querySelectorAll('#list-TERMINATED .proc-token')).toHaveLength(3);
   });
 });

@@ -2,7 +2,6 @@ import {
   LuBookmark,
   LuChevronDown,
   LuCircleCheck,
-  LuCirclePlay,
   LuCpu,
   LuGauge,
   LuHourglass,
@@ -20,6 +19,7 @@ import {
   LuTrash2,
   LuZap,
 } from 'react-icons/lu';
+import { MAX_MANUAL_PROCESSES } from '@/features/processes/hooks/useProcessManualController';
 import { COURSE_PRESETS } from '@/features/processes/model/demoScripts';
 import type { ProcessPreset, SchedulingAlgorithm } from '@/features/processes/model/types';
 
@@ -33,9 +33,12 @@ export interface ProcessControlFooterProps {
   demoStepIdx: number;
   totalDemoSteps: number;
   isPlaying: boolean;
+  isCpuWorking: boolean;
   speed: number;
   isDemoFinished: boolean;
   manualClockTime: number;
+  manualProcessCount: number;
+  manualAgingInterval: number | null;
   onTogglePresets: () => void;
   onSelectPreset: (preset: ProcessPreset) => void;
   onChangeAlgo: (algo: SchedulingAlgorithm) => void;
@@ -48,6 +51,7 @@ export interface ProcessControlFooterProps {
   onCreateProcess: () => void;
   onManualTick: () => void;
   onManualReset: () => void;
+  onToggleManualAging: () => void;
   onManualTransition: (
     action: 'admit' | 'dispatch' | 'interrupt' | 'io_wait' | 'io_complete' | 'exit',
   ) => void;
@@ -71,9 +75,12 @@ export function ProcessControlFooter({
   demoStepIdx,
   totalDemoSteps,
   isPlaying,
+  isCpuWorking,
   speed,
   isDemoFinished,
   manualClockTime,
+  manualProcessCount,
+  manualAgingInterval,
   onTogglePresets,
   onSelectPreset,
   onChangeAlgo,
@@ -86,6 +93,7 @@ export function ProcessControlFooter({
   onCreateProcess,
   onManualTick,
   onManualReset,
+  onToggleManualAging,
   onManualTransition,
 }: ProcessControlFooterProps) {
   return (
@@ -147,17 +155,15 @@ export function ProcessControlFooter({
 
             <button
               type="button"
-              id="tab-demo"
-              className={`btn btn-tab ${mode === 'demo' ? 'active' : ''}`}
-              onClick={() => onChangeMode('demo')}
-            >
-              <LuCirclePlay /> Demostración
-            </button>
-            <button
-              type="button"
               id="tab-manual"
               className={`btn btn-tab ${mode === 'manual' ? 'active' : ''}`}
-              onClick={() => onChangeMode('manual')}
+              aria-pressed={mode === 'manual'}
+              title={
+                mode === 'manual'
+                  ? 'Volver al modo demostración guiada'
+                  : 'Cambiar a control manual paso a paso'
+              }
+              onClick={() => onChangeMode(mode === 'manual' ? 'demo' : 'manual')}
             >
               <LuSlidersHorizontal /> Modo Manual
             </button>
@@ -210,6 +216,7 @@ export function ProcessControlFooter({
                 className={`btn-transport btn-transport-ghost ${
                   isDemoFinished ? 'is-finish-reset' : ''
                 }`.trim()}
+                disabled={demoStepIdx === 0 && !isPlaying && !isCpuWorking}
                 title="Volver al inicio"
                 onClick={onDemoReset}
               >
@@ -267,10 +274,15 @@ export function ProcessControlFooter({
                   type="button"
                   id="btn-add-proc"
                   className="btn-transport btn-transport-primary"
-                  title="Crear un nuevo proceso"
+                  disabled={manualProcessCount >= MAX_MANUAL_PROCESSES}
+                  title={
+                    manualProcessCount >= MAX_MANUAL_PROCESSES
+                      ? `Límite alcanzado: máximo ${MAX_MANUAL_PROCESSES} procesos simultáneos (usá Limpiar para reiniciar)`
+                      : `Crear un nuevo proceso (${manualProcessCount}/${MAX_MANUAL_PROCESSES})`
+                  }
                   onClick={onCreateProcess}
                 >
-                  <LuPlus /> Crear Proceso
+                  <LuPlus /> Crear Proceso ({manualProcessCount}/{MAX_MANUAL_PROCESSES})
                 </button>
                 <button
                   type="button"
@@ -287,6 +299,18 @@ export function ProcessControlFooter({
                 >
                   CPU: <strong id="clock-display">{manualClockTime}</strong>
                 </span>
+                {algorithm === 'PRIORITY' && (
+                  <button
+                    type="button"
+                    id="btn-toggle-aging"
+                    className={`btn-transport btn-aging-toggle ${manualAgingInterval ? 'is-active' : ''}`}
+                    aria-pressed={Boolean(manualAgingInterval)}
+                    title="Envejecimiento (Aging): sube +1 la prioridad cada 2 ticks en READY"
+                    onClick={onToggleManualAging}
+                  >
+                    Aging (+1/2t): {manualAgingInterval ? 'ON' : 'OFF'}
+                  </button>
+                )}
                 <span className="transport-divider" aria-hidden="true" />
                 <button
                   type="button"

@@ -21,6 +21,7 @@ export class ProcessLifecycleSimulation {
   public seed: number;
   public algorithm: SchedulingAlgorithm = 'FCFS';
   public quantum = 2;
+  public aging_interval: number | null = null;
 
   public pcbs: Record<number, ProcessControlBlock> = {};
   public ready_queue: number[] = [];
@@ -34,6 +35,7 @@ export class ProcessLifecycleSimulation {
   public created_at: Record<number, number> = {};
   public first_dispatched_at: Record<number, number> = {};
   public terminated_at: Record<number, number> = {};
+  public ready_wait_ticks: Record<number, number> = {};
 
   constructor(options: { seed?: number; events?: ProcessEvent[] } = {}) {
     this.seed = options.seed ?? Math.floor(Math.random() * 2147483647);
@@ -51,10 +53,12 @@ export class ProcessLifecycleSimulation {
     this.current_time = 0;
     this.algorithm = 'FCFS';
     this.quantum = 2;
+    this.aging_interval = null;
     this.timeline = [];
     this.created_at = {};
     this.first_dispatched_at = {};
     this.terminated_at = {};
+    this.ready_wait_ticks = {};
   }
 
   public rebuild(events: ProcessEvent[]): void {
@@ -103,6 +107,7 @@ export class ProcessLifecycleSimulation {
   private handleSetAlgorithm(event: ProcessEvent): [boolean, string] {
     const algoName = event.payload?.algorithm ?? event.algorithm ?? 'FCFS';
     const quantum = event.payload?.quantum ?? event.quantum;
+    const agingInterval = event.payload?.agingInterval;
 
     if (!['FCFS', 'RR', 'SJF', 'SRTF', 'PRIORITY'].includes(algoName)) {
       return [false, `Algoritmo desconocido: '${algoName}'.`];
@@ -111,6 +116,12 @@ export class ProcessLifecycleSimulation {
     this.algorithm = algoName;
     if (typeof quantum === 'number' && quantum >= 1) {
       this.quantum = quantum;
+    }
+    if (agingInterval !== undefined) {
+      this.aging_interval =
+        typeof agingInterval === 'number' && agingInterval >= 1 ? Math.floor(agingInterval) : null;
+    } else if (algoName !== 'PRIORITY') {
+      this.aging_interval = null;
     }
     this.sortReadyQueue();
     this.maybePreemptSrtf();
@@ -209,7 +220,7 @@ export class ProcessLifecycleSimulation {
     }
   }
 
-  private handleAdmit(pid?: number): [boolean, string] {
+  private handleAdmit(pid?: number, deferPreempt = false): [boolean, string] {
     if (pid === undefined) return [false, 'PID no especificado.'];
     const pcb = this.pcbs[pid];
     if (!pcb || pcb.state !== 'NEW') {
@@ -217,7 +228,9 @@ export class ProcessLifecycleSimulation {
     }
     pcb.state = 'READY';
     this.enqueueReady(pid);
-    this.maybePreemptSrtf();
+    if (!deferPreempt) {
+      this.maybePreemptSrtf();
+    }
     return [true, ''];
   }
 
@@ -243,6 +256,7 @@ export class ProcessLifecycleSimulation {
     }
 
     this.ready_queue = this.ready_queue.filter((p) => p !== targetPid);
+    delete this.ready_wait_ticks[targetPid];
     this.running = targetPid;
     pcb.state = 'RUNNING';
     pcb.quantum_used = 0;
@@ -342,6 +356,7 @@ export class ProcessLifecycleSimulation {
     }
     this.ready_queue = this.ready_queue.filter((p) => p !== pid);
     this.waiting_queue = this.waiting_queue.filter((p) => p !== pid);
+    delete this.ready_wait_ticks[pid];
     pcb.state = 'TERMINATED';
     pcb.remaining_time = 0;
     pcb.quantum_used = 0;
@@ -352,6 +367,33 @@ export class ProcessLifecycleSimulation {
       this.terminated.push(pid);
     }
     return [true, ''];
+  }
+
+  /**
+   * Applies aging to processes waiting in READY when PRIORITY aging is enabled:
+   * every `aging_interval` ticks spent in READY improves priority by 1 (toward 1).
+   */
+  private applyPriorityAging(): void {
+    if (this.algorithm !== 'PRIORITY' || this.aging_interval === null || this.aging_interval < 1) {
+      return;
+    }
+    let changed = false;
+    for (const readyPid of this.ready_queue) {
+      const waited = (this.ready_wait_ticks[readyPid] ?? 0) + 1;
+      if (waited >= this.aging_interval) {
+        const readyPcb = this.pcbs[readyPid];
+        if (readyPcb && readyPcb.priority > 1) {
+          readyPcb.priority -= 1;
+          changed = true;
+        }
+        this.ready_wait_ticks[readyPid] = 0;
+      } else {
+        this.ready_wait_ticks[readyPid] = waited;
+      }
+    }
+    if (changed) {
+      this.sortReadyQueue();
+    }
   }
 
   private handleTick(): [boolean, string] {
@@ -371,6 +413,8 @@ export class ProcessLifecycleSimulation {
     if (this.algorithm === 'RR') {
       pcb.quantum_used += 1;
     }
+
+    this.applyPriorityAging();
 
     if (pcb.remaining_time === 0) {
       return this.handleExit(pcb.pid);
@@ -402,7 +446,7 @@ export class ProcessLifecycleSimulation {
         return { applied, reason };
       }
       case 'admit': {
-        const [applied, reason] = this.handleAdmit(event.pid);
+        const [applied, reason] = this.handleAdmit(event.pid, event.deferPreempt);
         return { applied, reason };
       }
       case 'dispatch': {
@@ -464,6 +508,8 @@ export class ProcessLifecycleSimulation {
       terminated: [...this.terminated],
       algorithm: this.algorithm,
       quantum: this.quantum,
+      aging_interval: this.aging_interval,
+      ready_wait_ticks: { ...this.ready_wait_ticks },
       next_scheduled: this.getNextScheduledPid(),
       current_time: this.current_time,
       timeline: [...this.timeline],

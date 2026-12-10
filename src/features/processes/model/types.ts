@@ -29,9 +29,12 @@ export interface ProcessEvent {
   pid?: number;
   priority?: number;
   burst_time?: number;
+  /** Allows demo scripts to show READY admission before an SRTF preemption step. */
+  deferPreempt?: boolean;
   payload?: {
     algorithm?: SchedulingAlgorithm;
     quantum?: number;
+    agingInterval?: number | null;
   };
   algorithm?: SchedulingAlgorithm;
   quantum?: number;
@@ -51,6 +54,8 @@ export interface ProcessStateSnapshot {
   terminated: number[];
   algorithm: SchedulingAlgorithm;
   quantum: number;
+  aging_interval?: number | null;
+  ready_wait_ticks?: Record<number, number>;
   next_scheduled: number | null;
   current_time: number;
   timeline?: ProcessTimelineEntry[];

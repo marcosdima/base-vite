@@ -6,6 +6,8 @@ import type {
   SchedulingAlgorithm,
 } from '@/features/processes/model/types';
 
+export const MAX_MANUAL_PROCESSES = 6;
+
 export interface AlertInfo {
   title: string;
   message: string;
@@ -22,7 +24,7 @@ interface ManualState {
 }
 
 type ManualAction =
-  | { type: 'SET_ALGORITHM'; algorithm: SchedulingAlgorithm }
+  | { type: 'SET_ALGORITHM'; algorithm: SchedulingAlgorithm; agingInterval?: number | null }
   | { type: 'RESET'; algorithm: SchedulingAlgorithm }
   | {
       type: 'APPLY_EVENT';
@@ -55,23 +57,45 @@ function createInitialManualState(initialAlgorithm: SchedulingAlgorithm, seed = 
   };
 }
 
+function cloneSimulation(sim: ProcessLifecycleSimulation): ProcessLifecycleSimulation {
+  return new ProcessLifecycleSimulation({
+    seed: sim.seed,
+    events: [...sim.applied_events],
+  });
+}
+
 function manualReducer(state: ManualState, action: ManualAction): ManualState {
   switch (action.type) {
     case 'SET_ALGORITHM': {
-      const res = state.sim.applyEvent({
+      const nextSim = cloneSimulation(state.sim);
+      const res = nextSim.applyEvent({
         type: 'set_algorithm',
-        payload: { algorithm: action.algorithm },
+        payload: { algorithm: action.algorithm, agingInterval: action.agingInterval },
       });
       if (!res.applied) {
         return { ...state, activeTransition: null };
       }
+      const nextSnap = nextSim.getStateSnapshot();
+      const agingText =
+        action.algorithm === 'PRIORITY' && nextSnap.aging_interval
+          ? ` Envejecimiento (Aging) activado: +1 prioridad cada ${nextSnap.aging_interval} ticks en READY.`
+          : '';
       return {
         ...state,
-        snapshot: state.sim.getStateSnapshot(),
+        sim: nextSim,
+        snapshot: nextSnap,
         activeTransition: null,
         narration: {
-          tag: `Planificador · ${action.algorithm}`,
-          text: `Algoritmo cambiado a ${action.algorithm}. Cola de listos reorganizada según la nueva política.`,
+          tag:
+            action.agingInterval !== undefined
+              ? `Prioridades · ${nextSnap.aging_interval ? 'Aging ON' : 'Aging OFF'}`
+              : `Planificador · ${action.algorithm}`,
+          text:
+            action.agingInterval !== undefined
+              ? nextSnap.aging_interval
+                ? `Aging activado: cada ${nextSnap.aging_interval} ticks en READY los procesos suben su prioridad hacia 1.`
+                : 'Aging desactivado: las prioridades permanecen fijas (riesgo de hambruna).'
+              : `Algoritmo cambiado a ${action.algorithm}. Cola de listos reorganizada según la nueva política.${agingText}`,
         },
       };
     }
@@ -88,11 +112,23 @@ function manualReducer(state: ManualState, action: ManualAction): ManualState {
     }
 
     case 'APPLY_EVENT': {
-      const res = state.sim.applyEvent(action.event);
+      if (
+        action.event.type === 'create' &&
+        Object.keys(state.snapshot.pcbs).length >= MAX_MANUAL_PROCESSES
+      ) {
+        return {
+          ...state,
+          alertInfo: {
+            title: 'Límite de Procesos Alcanzado',
+            message: `Solo se permiten hasta ${MAX_MANUAL_PROCESSES} procesos simultáneos en modo manual. Usá "Limpiar" para iniciar una nueva tanda.`,
+          },
+        };
+      }
+      const nextSim = cloneSimulation(state.sim);
+      const res = nextSim.applyEvent(action.event);
       if (!res.applied) {
         return {
           ...state,
-          nextPid: action.incrementPid ? state.nextPid + 1 : state.nextPid,
           alertInfo: {
             title: 'Acción Rechazada por el SO',
             message: res.reason || 'La transición no es válida en el estado actual del proceso.',
@@ -101,7 +137,8 @@ function manualReducer(state: ManualState, action: ManualAction): ManualState {
       }
       return {
         ...state,
-        snapshot: state.sim.getStateSnapshot(),
+        sim: nextSim,
+        snapshot: nextSim.getStateSnapshot(),
         nextPid: action.incrementPid ? state.nextPid + 1 : state.nextPid,
         narration: action.narration,
         activeTransition: action.transitionLabel ?? null,
@@ -111,7 +148,8 @@ function manualReducer(state: ManualState, action: ManualAction): ManualState {
 
     case 'MANUAL_TICK': {
       const prevRunning = state.snapshot.running;
-      const res = state.sim.applyEvent({ type: 'tick' });
+      const nextSim = cloneSimulation(state.sim);
+      const res = nextSim.applyEvent({ type: 'tick' });
       if (!res.applied) {
         return {
           ...state,
@@ -121,10 +159,11 @@ function manualReducer(state: ManualState, action: ManualAction): ManualState {
           },
         };
       }
-      const nextSnap = state.sim.getStateSnapshot();
+      const nextSnap = nextSim.getStateSnapshot();
       if (prevRunning !== null && nextSnap.pcbs[prevRunning]?.state === 'TERMINATED') {
         return {
           ...state,
+          sim: nextSim,
           snapshot: nextSnap,
           activeTransition: 'Salir',
           narration: {
@@ -136,6 +175,7 @@ function manualReducer(state: ManualState, action: ManualAction): ManualState {
       if (prevRunning !== null && nextSnap.pcbs[prevRunning]?.state === 'READY') {
         return {
           ...state,
+          sim: nextSim,
           snapshot: nextSnap,
           activeTransition: 'Interrumpir',
           contextSwitchPulse: true,
@@ -147,6 +187,7 @@ function manualReducer(state: ManualState, action: ManualAction): ManualState {
       }
       return {
         ...state,
+        sim: nextSim,
         snapshot: nextSnap,
         activeTransition: null,
         contextSwitchPulse: false,
@@ -441,6 +482,15 @@ export function useProcessManualController(initialAlgorithm: SchedulingAlgorithm
     clearTransition: useCallback(() => dispatch({ type: 'CLEAR_TRANSITION' }), []),
     setManualAlgorithm: useCallback(
       (algorithm: SchedulingAlgorithm) => dispatch({ type: 'SET_ALGORITHM', algorithm }),
+      [],
+    ),
+    handleToggleManualAging: useCallback(
+      (algorithm: SchedulingAlgorithm, currentInterval: number | null) =>
+        dispatch({
+          type: 'SET_ALGORITHM',
+          algorithm,
+          agingInterval: currentInterval ? null : 2,
+        }),
       [],
     ),
     handleCreateProcess,
