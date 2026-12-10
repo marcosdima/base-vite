@@ -322,8 +322,7 @@ export function AllocationCompareSlide() {
             {phase === 0 &&
               'Acceso aleatorio (DL / 512). UNIX 4 KB: directos + indirección simple, doble y triple.'}
             {phase === 1 && 'Paso 1/2: consulta Bloque Índice #3 → entrada [2] apunta a #2…'}
-            {phase >= 2 &&
-              'Paso 2/2: salta directo a #2 (acceso aleatorio y crecimiento dinámico).'}
+            {phase >= 2 && 'Paso 2/2: salta directo a #2.'}
           </div>
 
           <div className="pres-pro-con">

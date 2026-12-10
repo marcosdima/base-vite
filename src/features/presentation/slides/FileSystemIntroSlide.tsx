@@ -1,127 +1,134 @@
-import { LuArrowDown, LuFileText, LuHardDrive, LuLayers } from 'react-icons/lu';
+import { LuDatabase, LuFileText, LuFolderOpen, LuHardDrive, LuTerminal } from 'react-icons/lu';
 import { PresentationCard } from '../components/PresentationCard';
 
-const FS_LAYERS = [
+const ALLOCATION_METHODS = [
   {
-    name: 'Programas de aplicación',
-    role: 'Solicitan operaciones lógicas sobre archivos sin conocer el hardware',
-    tone: 'is-top',
+    name: '1. Contigua',
+    summary: 'Bloques físicos consecutivos sobre el disco',
+    tone: 'is-amber',
   },
   {
-    name: 'Sistema de archivos lógico',
-    role: 'Administra metadatos, estructura de directorios y el FCB',
-    tone: 'is-mid',
+    name: '2. Ligada / FAT',
+    summary: 'Bloques enlazados entre sí o mediante tabla FAT',
+    tone: 'is-purple',
   },
   {
-    name: 'Módulo de organización de archivos',
-    role: 'Traduce bloques lógicos a físicos y gestiona el espacio libre',
-    tone: 'is-mid',
-  },
-  {
-    name: 'Sistema de archivos básico',
-    role: 'Emite comandos genéricos de lectura y escritura de bloques físicos',
-    tone: 'is-mid',
-  },
-  {
-    name: 'Control de E/S',
-    role: 'Drivers de dispositivo y manejadores de interrupciones',
-    tone: 'is-low',
-  },
-  {
-    name: 'Dispositivos físicos',
-    role: 'Discos y almacenamiento secundario persistente',
-    tone: 'is-hw',
-  },
-] as const;
-
-const FS_ROADMAP = [
-  {
-    title: 'Estructuras en memoria',
-    detail: 'Tablas para abrir y leer archivos eficientemente',
-  },
-  {
-    title: 'Directorios',
-    detail: 'Localizan cada archivo por su nombre legible',
-  },
-  {
-    title: 'Métodos de asignación',
-    detail: 'Contigua, ligada/FAT e indexada sobre el disco',
-  },
-  {
-    title: 'Fragmentación',
-    detail: 'Externa, interna y overhead de índices',
+    name: '3. Indexada (Inodos)',
+    summary: 'Estructura con apuntadores directos e indirectos',
+    tone: 'is-green',
   },
 ] as const;
 
 export function FileSystemIntroSlide() {
   return (
-    <div className="pres-fs-intro-grid">
-      <div className="pres-fs-left-col">
-        <PresentationCard accent="blue" className="fs-intro-card">
+    <div className="pres-fs-intro-layout">
+      <div className="pres-fs-cards-row">
+        <PresentationCard accent="blue" className="fs-concept-card">
           <h3>
-            <LuHardDrive /> Sistema de Archivos y Almacenamiento Persistente
+            <LuHardDrive /> Persistencia
           </h3>
-          <p className="pres-prose-lead">
-            Para cerrar el recorrido por el sistema operativo, pasamos del manejo de memoria al{' '}
-            <strong>almacenamiento persistente</strong>: el <strong>sistema de archivos</strong>,
-            que vive en el almacenamiento secundario, como los discos.
+          <p>
+            Los programas trabajan en memoria volátil, pero necesitan guardar información en{' '}
+            <strong>almacenamiento secundario (no volátil)</strong>, como los discos, para que
+            sobreviva.
           </p>
-          <div className="fs-concept-box">
-            <strong>Archivo · Unidad de almacenamiento lógico</strong>
-            <p>
-              Agrupa una <strong>colección de información relacionada</strong>, permitiendo a las
-              aplicaciones leer y escribir datos sin lidiar con cilindros, pistas ni sectores.
-            </p>
-          </div>
         </PresentationCard>
 
-        <PresentationCard accent="green" className="fs-intro-card">
+        <PresentationCard accent="blue" className="fs-concept-card">
           <h3>
-            <LuFileText /> ¿Cómo sabe el SO qué es y dónde está guardado?
+            <LuFileText /> Archivo
           </h3>
-          <p className="pres-prose-card">
-            Mediante el <strong>Bloque de Control de Archivo (FCB)</strong>, una estructura que
-            guarda toda la información de un archivo: sus <strong>permisos</strong>,{' '}
-            <strong>fechas</strong>, <strong>propietario</strong>, <strong>tamaño</strong> y los{' '}
-            <strong>bloques de datos o apuntadores</strong> a esos bloques.
+          <p>
+            Es la <strong>unidad de almacenamiento lógico</strong> que agrupa una{' '}
+            <strong>colección de información relacionada</strong>.
           </p>
-          <div className="fs-roadmap-grid" aria-label="Componentes del sistema de archivos">
-            {FS_ROADMAP.map((item) => (
-              <div key={item.title} className="fs-roadmap-item">
-                <strong>{item.title}</strong>
-                <span>{item.detail}</span>
-              </div>
-            ))}
-          </div>
+        </PresentationCard>
+
+        <PresentationCard accent="purple" className="fs-concept-card">
+          <h3>
+            <LuTerminal /> ¿Directo al disco?
+          </h3>
+          <p>
+            <strong>No.</strong> Los programas interactúan mediante una interfaz uniforme de
+            llamadas al sistema (<code>open</code>, <code>read</code>, etc.).
+          </p>
+        </PresentationCard>
+
+        <PresentationCard accent="green" className="fs-concept-card">
+          <h3>
+            <LuDatabase /> Bloque de Control (FCB)
+          </h3>
+          <p>
+            Estructura en disco que guarda los metadatos del archivo (permisos, fechas, propietario,
+            tamaño) y <strong>los bloques de datos o apuntadores a ellos</strong>.
+          </p>
+        </PresentationCard>
+
+        <PresentationCard accent="amber" className="fs-concept-card">
+          <h3>
+            <LuFolderOpen /> Directorio
+          </h3>
+          <p>
+            Estructura del sistema de archivos que actúa como{' '}
+            <strong>índice de correspondencia</strong> entre el{' '}
+            <strong>nombre legible del archivo</strong> y su referencia al <strong>FCB</strong>.
+          </p>
         </PresentationCard>
       </div>
 
-      <PresentationCard accent="purple" className="pres-fs-layers-card">
-        <div className="fs-layers-head">
-          <h3>
-            <LuLayers /> Diseño en Capas del Sistema de Archivos
-          </h3>
-          <p className="pres-prose-card">
-            Cada capa abstrae la complejidad de la inferior desde la aplicación hasta el disco
-            físico:
-          </p>
+      <PresentationCard as="section" accent="blue" className="pres-fs-alloc-card">
+        <div className="fs-alloc-hub">
+          <strong>¿Cómo se acomodan esos bloques?</strong>
+          <span>Métodos de asignación en disco</span>
         </div>
 
-        <div className="fs-layers-stack" aria-label="Capas del sistema de archivos">
-          {FS_LAYERS.map((layer, index) => (
-            <div key={layer.name} className="fs-layer-step">
-              <div className={`fs-layer-box ${layer.tone}`}>
-                <span className="fs-layer-num font-mono">{index + 1}</span>
-                <div className="fs-layer-body">
-                  <strong>{layer.name}</strong>
-                  <span>{layer.role}</span>
-                </div>
-              </div>
-              {index < FS_LAYERS.length - 1 && (
-                <div className="fs-layer-arrow" aria-hidden="true">
-                  <LuArrowDown />
-                </div>
-              )}
+        <svg
+          className="fs-alloc-arrows"
+          viewBox="0 0 900 54"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <defs>
+            <marker
+              id="fs-arrow-head"
+              viewBox="0 0 10 10"
+              refX="8"
+              refY="5"
+              markerWidth="6"
+              markerHeight="6"
+              orient="auto-start-reverse"
+            >
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+            </marker>
+          </defs>
+          <path
+            d="M 450 2 L 450 22 L 150 22 L 150 48"
+            fill="none"
+            stroke="#38bdf8"
+            strokeWidth="2.4"
+            markerEnd="url(#fs-arrow-head)"
+          />
+          <path
+            d="M 450 2 L 450 48"
+            fill="none"
+            stroke="#38bdf8"
+            strokeWidth="2.4"
+            markerEnd="url(#fs-arrow-head)"
+          />
+          <path
+            d="M 450 2 L 450 22 L 750 22 L 750 48"
+            fill="none"
+            stroke="#38bdf8"
+            strokeWidth="2.4"
+            markerEnd="url(#fs-arrow-head)"
+          />
+        </svg>
+
+        <div className="fs-alloc-targets" aria-label="Tipos de asignación en disco">
+          {ALLOCATION_METHODS.map((method) => (
+            <div key={method.name} className={`fs-alloc-target ${method.tone}`}>
+              <strong>{method.name}</strong>
+              <span>{method.summary}</span>
             </div>
           ))}
         </div>

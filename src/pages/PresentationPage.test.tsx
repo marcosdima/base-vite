@@ -16,11 +16,11 @@ describe('PresentationPage', () => {
     vi.useRealTimers();
   });
 
-  it('renders the 12-slide presentation with all validated updates and closing slide', () => {
+  it('renders the 11-slide presentation with all validated updates and closing slide', () => {
     render(<PresentationPage />);
 
     // Slide 1: Portada (sin botón CTA y con 4 características del SO)
-    expect(document.getElementById('pres-counter')).toHaveTextContent('1 / 12');
+    expect(document.getElementById('pres-counter')).toHaveTextContent('1 / 11');
     expect(
       screen.getByRole('heading', { level: 2, name: /Final de Sistemas Operativos/i }),
     ).toBeInTheDocument();
@@ -40,10 +40,11 @@ describe('PresentationPage', () => {
     expect(screen.getByText('Procesos')).toBeInTheDocument();
     expect(screen.getByText('Archivos')).toBeInTheDocument();
     expect(screen.getByText('Inodos')).toBeInTheDocument();
+    expect(screen.getByText('Fin')).toBeInTheDocument();
 
     // Slide 2: Proceso en memoria y PCB sin el chip inferior removido
     fireEvent.click(screen.getByRole('tab', { name: '2' }));
-    expect(document.getElementById('pres-counter')).toHaveTextContent('2 / 12');
+    expect(document.getElementById('pres-counter')).toHaveTextContent('2 / 11');
     expect(
       screen.getByRole('heading', { level: 3, name: /¿Qué es un Proceso\?/i }),
     ).toBeInTheDocument();
@@ -56,7 +57,7 @@ describe('PresentationPage', () => {
 
     // Slide 3: Simulación Ciclo de Vida atómica con foco dinámico en PCB (P1 -> P2) y feedback de cierre
     fireEvent.keyDown(window, { key: 'ArrowRight' });
-    expect(document.getElementById('pres-counter')).toHaveTextContent('3 / 12');
+    expect(document.getElementById('pres-counter')).toHaveTextContent('3 / 11');
     expect(screen.getByText(/Ciclo de Vida · Creación \(NEW\)/i)).toBeInTheDocument();
     expect(document.getElementById('pcb-inspector')).not.toHaveClass('is-hidden');
     expect(document.getElementById('pcb-pid-title')).toHaveTextContent('P1');
@@ -76,7 +77,7 @@ describe('PresentationPage', () => {
 
     // Slide 4: Teoría Cambio de Contexto en español capitalizado + 3 eventos de salida consistentes
     fireEvent.click(screen.getByRole('tab', { name: '4' }));
-    expect(document.getElementById('pres-counter')).toHaveTextContent('4 / 12');
+    expect(document.getElementById('pres-counter')).toHaveTextContent('4 / 11');
     expect(
       screen.getByRole('heading', { level: 3, name: /^Cambio de Contexto$/i }),
     ).toBeInTheDocument();
@@ -90,12 +91,12 @@ describe('PresentationPage', () => {
 
     // Back navigation via ArrowLeft applies enter-prev
     fireEvent.keyDown(window, { key: 'ArrowLeft' });
-    expect(document.getElementById('pres-counter')).toHaveTextContent('3 / 12');
+    expect(document.getElementById('pres-counter')).toHaveTextContent('3 / 11');
     expect(document.querySelector('.pres-stage')).toHaveClass('enter-prev');
 
     // Slide 5: Planificadores sin chip 'swap out / in' y fórmulas claras sin T_X
     fireEvent.click(screen.getByRole('tab', { name: '5' }));
-    expect(document.getElementById('pres-counter')).toHaveTextContent('5 / 12');
+    expect(document.getElementById('pres-counter')).toHaveTextContent('5 / 11');
     expect(screen.queryByText(/^swap out \/ in$/i)).not.toBeInTheDocument();
     expect(screen.getByText(/No apropiativo \(Non-preemptive\)/i)).toBeInTheDocument();
     expect(screen.getByText(/Apropiativo \(Preemptive\)/i)).toBeInTheDocument();
@@ -125,28 +126,28 @@ describe('PresentationPage', () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(/5 parámetros/i)).not.toBeInTheDocument();
 
-    // Slide 7 (Archivos): Introducción al Sistema de Archivos, Diseño en Capas y FCB
+    // Slide 7 (Archivos): Introducción al Sistema de Archivos, FCB y Directorio (horizontal)
     fireEvent.click(screen.getByRole('tab', { name: '7' }));
-    expect(document.getElementById('pres-counter')).toHaveTextContent('7 / 12');
+    expect(document.getElementById('pres-counter')).toHaveTextContent('7 / 11');
+    expect(screen.getByRole('heading', { level: 3, name: /^Persistencia$/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: /^Archivo$/i })).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', {
-        level: 3,
-        name: /Sistema de Archivos y Almacenamiento Persistente/i,
-      }),
+      screen.getByRole('heading', { level: 3, name: /¿Directo al disco\?/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', {
-        level: 3,
-        name: /Diseño en Capas del Sistema de Archivos/i,
-      }),
+      screen.getByRole('heading', { level: 3, name: /Bloque de Control \(FCB\)/i }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Programas de aplicación/i)).toBeInTheDocument();
-    expect(screen.getByText(/Dispositivos físicos/i)).toBeInTheDocument();
-    expect(screen.getByText(/Bloque de Control de Archivo \(FCB\)/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: /^Directorio$/i })).toBeInTheDocument();
+    expect(screen.queryByText(/Lista lineal/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Tabla de hash/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Métodos de asignación en disco/i)).toBeInTheDocument();
+    expect(screen.getByText(/1\. Contigua/i)).toBeInTheDocument();
+    expect(screen.getByText(/2\. Ligada \/ FAT/i)).toBeInTheDocument();
+    expect(screen.getByText(/3\. Indexada \(Inodos\)/i)).toBeInTheDocument();
 
     // Slide 8 (Archivos): Comparador de asignación (Contigua, Ligada/FAT e Indexada)
     fireEvent.click(screen.getByRole('tab', { name: '8' }));
-    expect(document.getElementById('pres-counter')).toHaveTextContent('8 / 12');
+    expect(document.getElementById('pres-counter')).toHaveTextContent('8 / 11');
     expect(screen.getByText(/Mainframes · Ext4 \/ Veritas/i)).toBeInTheDocument();
     expect(screen.getByText(/MS-DOS y OS\/2 \(FAT\)/i)).toBeInTheDocument();
     expect(screen.getByText(/UNIX · Combinado 4K bytes\/bloque/i)).toBeInTheDocument();
@@ -155,7 +156,7 @@ describe('PresentationPage', () => {
 
     // Slide 9 (Archivos): Fragmentación Externa (FAT + Inodos) e Interna (rock_del_programador.txt 14 KB)
     fireEvent.click(screen.getByRole('tab', { name: '9' }));
-    expect(document.getElementById('pres-counter')).toHaveTextContent('9 / 12');
+    expect(document.getElementById('pres-counter')).toHaveTextContent('9 / 11');
     expect(screen.getByText(/1\. Fragmentación Externa/i)).toBeInTheDocument();
     expect(
       screen.getByText(/En asignación ligada \/ FAT e indexada \(Inodos\):/i),
@@ -165,19 +166,9 @@ describe('PresentationPage', () => {
     expect(screen.getByText(/2 KB frag\. interna/i)).toBeInTheDocument();
     expect(screen.getByText(/Overhead de índices ≠ Fragmentación/i)).toBeInTheDocument();
 
-    // Slide 10 (Inodos): Directorio + operaciones open y read
+    // Slide 10 (Inodos): Anatomía dedicada del FCB / Inodo
     fireEvent.click(screen.getByRole('tab', { name: '10' }));
-    expect(document.getElementById('pres-counter')).toHaveTextContent('10 / 12');
-    expect(
-      screen.getByRole('heading', { level: 3, name: /¿Qué es un Directorio\?/i }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/bucket/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/open\(nombre\)/i).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText(/read\(índice\)/i).length).toBeGreaterThanOrEqual(1);
-
-    // Slide 11 (Inodos): Anatomía dedicada del FCB / Inodo
-    fireEvent.click(screen.getByRole('tab', { name: '11' }));
-    expect(document.getElementById('pres-counter')).toHaveTextContent('11 / 12');
+    expect(document.getElementById('pres-counter')).toHaveTextContent('10 / 11');
     const fcbInspector = document.getElementById('fcb-inline-inspector')!;
     expect(fcbInspector).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'ArrowDown' });
@@ -191,9 +182,9 @@ describe('PresentationPage', () => {
       within(fcbInspector).getByLabelText(/Diagrama de desglose del campo mode/i),
     ).toBeInTheDocument();
 
-    // Slide 12: Cierre de presentación y accesos directos a simuladores
-    fireEvent.click(screen.getByRole('tab', { name: '12' }));
-    expect(document.getElementById('pres-counter')).toHaveTextContent('12 / 12');
+    // Slide 11: Cierre de presentación y accesos directos a simuladores
+    fireEvent.click(screen.getByRole('tab', { name: '11' }));
+    expect(document.getElementById('pres-counter')).toHaveTextContent('11 / 11');
     expect(
       screen.getByRole('heading', { level: 2, name: /Fin de presentación\./i }),
     ).toBeInTheDocument();
@@ -205,8 +196,8 @@ describe('PresentationPage', () => {
     expect(screen.getByRole('link', { name: /Simulador de Inodos/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Terminal POSIX/i })).toBeInTheDocument();
 
-    // Back button returns to slide 11
+    // Back button returns to slide 10
     fireEvent.click(screen.getByRole('button', { name: /Volver a la lámina anterior/i }));
-    expect(document.getElementById('pres-counter')).toHaveTextContent('11 / 12');
+    expect(document.getElementById('pres-counter')).toHaveTextContent('10 / 11');
   });
 });

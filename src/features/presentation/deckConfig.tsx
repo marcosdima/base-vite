@@ -6,14 +6,13 @@ import { ClosingSlide } from './slides/ClosingSlide';
 import { ContextSwitchTheorySlide } from './slides/ContextSwitchTheorySlide';
 import { CoverSlide } from './slides/CoverSlide';
 import { CpuPoliciesSlide } from './slides/CpuPoliciesSlide';
-import { DirectoryFcbRamSlide } from './slides/DirectoryFcbRamSlide';
 import { DiskFragmentationSlide } from './slides/DiskFragmentationSlide';
 import { FcbAnatomySlide } from './slides/FcbAnatomySlide';
 import { FileSystemIntroSlide } from './slides/FileSystemIntroSlide';
 import { ProcessMemoryPcbSlide } from './slides/ProcessMemoryPcbSlide';
 import { SchedulersCriteriaSlide } from './slides/SchedulersCriteriaSlide';
 
-export type SlideSection = 'intro' | 'processes' | 'files' | 'inodes';
+export type SlideSection = 'intro' | 'processes' | 'files' | 'inodes' | 'end';
 
 export interface SlideRenderContext {
   onGoTo: (index: number) => void;
@@ -52,6 +51,7 @@ export const SECTION_GROUPS: ReadonlyArray<{ id: SlideSection; label: string }> 
   { id: 'processes', label: 'Procesos' },
   { id: 'files', label: 'Archivos' },
   { id: 'inodes', label: 'Inodos' },
+  { id: 'end', label: 'Fin' },
 ];
 
 export const SLIDE_DECK: readonly SlideDefinition[] = [
@@ -101,7 +101,7 @@ export const SLIDE_DECK: readonly SlideDefinition[] = [
   {
     id: 'archivos-intro',
     chapter: 'Cap. 11 · Archivos',
-    title: 'Sistema de Archivos, Diseño en Capas y FCB',
+    title: 'Sistema de Archivos, FCB y Directorios',
     section: 'files',
     Component: FileSystemIntroSlide,
   },
@@ -120,13 +120,6 @@ export const SLIDE_DECK: readonly SlideDefinition[] = [
     Component: DiskFragmentationSlide,
   },
   {
-    id: 'dir-fcb-teoria',
-    chapter: 'Cap. 11 · Inodos',
-    title: '¿Qué es un Directorio? FCB y Operaciones en RAM',
-    section: 'inodes',
-    Component: DirectoryFcbRamSlide,
-  },
-  {
     id: 'inode-fcb-vivo',
     chapter: 'Cap. 11 · FCB',
     title: 'Anatomía del FCB / Inodo',
@@ -137,7 +130,7 @@ export const SLIDE_DECK: readonly SlideDefinition[] = [
     id: 'cierre-presentacion',
     chapter: 'Cierre · Simuladores',
     title: 'Fin de Presentación y Acceso a Simuladores',
-    section: 'inodes',
+    section: 'end',
     Component: DeckClosingSlide,
   },
 ];
