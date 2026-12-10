@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   buildSimulationUpToStep,
   countStepTicks,
+  resolveDemoFocusPid,
   resolveDemoScript,
 } from '@/features/processes/model/playbackEngine';
 import type { DemoStep, SchedulingAlgorithm } from '@/features/processes/model/types';
@@ -118,6 +119,10 @@ export function useProcessDemoController({
   );
 
   const demoSnapshot = useMemo(() => demoSimulation.getStateSnapshot(), [demoSimulation]);
+  const demoFocusPid = useMemo(
+    () => resolveDemoFocusPid(currentScript, demoStepIdx, demoSnapshot, cpuAnimator.cpuWork),
+    [cpuAnimator.cpuWork, currentScript, demoSnapshot, demoStepIdx],
+  );
   const currentStepData = currentScript[demoStepIdx] || currentScript[0];
 
   const demoTransition = cpuAnimator.cpuWork ? null : (currentStepData?.transition ?? null);
@@ -157,6 +162,7 @@ export function useProcessDemoController({
     cpuWork: cpuAnimator.cpuWork,
     cpuWorkProgress: cpuAnimator.cpuWorkProgress,
     demoSnapshot,
+    demoFocusPid,
     demoTransition,
     demoNarration,
     isDemoFinished,

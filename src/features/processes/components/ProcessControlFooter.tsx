@@ -276,12 +276,15 @@ export function ProcessControlFooter({
                   type="button"
                   id="btn-tick"
                   className="btn-transport btn-transport-secondary"
-                  title="Avanzar 1 ciclo de reloj en la CPU"
+                  title="Avanzar 1 ciclo de reloj en la CPU (1 tick = 1 unidad discreta de Gantt)"
                   onClick={onManualTick}
                 >
                   <LuTimer /> Tick CPU (+1)
                 </button>
-                <span className="clock-badge">
+                <span
+                  className="clock-badge"
+                  title="Reloj global en ticks (1 tick = 1 unidad discreta de tiempo de CPU)"
+                >
                   CPU: <strong id="clock-display">{manualClockTime}</strong>
                 </span>
                 <span className="transport-divider" aria-hidden="true" />

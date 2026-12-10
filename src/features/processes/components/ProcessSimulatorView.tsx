@@ -11,13 +11,11 @@ import { useProcessDemoController } from '../hooks/useProcessDemoController';
 import { useProcessManualController } from '../hooks/useProcessManualController';
 import { AlertDialog } from './AlertDialog';
 import { CanonicalPcbCard } from './CanonicalPcbCard';
-import { ContextSwitchModal } from './ContextSwitchModal';
 import { GanttChartPanel } from './GanttChartPanel';
 import { LiveContextSwitchPanel } from './LiveContextSwitchPanel';
 import { ProcessControlFooter } from './ProcessControlFooter';
 import { ProcessNarrationBar } from './ProcessNarrationBar';
 import { ProcessStateDiagram } from './ProcessStateDiagram';
-import { TheoryModal, type TheoryTab } from './TheoryModal';
 
 export interface ProcessSimulatorViewProps {
   /** Modo compacto/embebido para diapositivas: oculta selectores y controles generales por defecto. */
@@ -34,6 +32,8 @@ export interface ProcessSimulatorViewProps {
   initialSelectedPid?: number | null;
   /** Mantiene el inspector PCB siempre visible en un split fijo sin saltos de layout. */
   pinInspectorPanel?: boolean;
+  /** Sigue automáticamente al proceso protagonista de cada paso en modo demo. */
+  autoFollowFocus?: boolean;
   /** Muestra la ráfaga restante dentro de los tokens (útil en FCFS/SJF/SRTF). */
   showBurstBadgeInTokens?: boolean;
   /** Fórmula matemática breve opcional para mostrar en cabecera del modo scheduling. */
@@ -46,10 +46,6 @@ export interface ProcessSimulatorViewProps {
   showSpeedControl?: boolean;
   /** Muestra el botón de Gráfica de Gantt en la cabecera. */
   showGanttButton?: boolean;
-  /** Muestra el botón de Cambio de Contexto en la cabecera. */
-  showContextSwitchButton?: boolean;
-  /** Muestra el botón de Guía del Planificador en la cabecera. */
-  showTheoryButton?: boolean;
   /** Permite abrir el inspector lateral de PCB al hacer clic en un proceso. */
   allowPcbInspector?: boolean;
   /** Desactiva atajos ArrowLeft/ArrowRight del simulador (útil dentro de un deck). */
@@ -66,14 +62,13 @@ export function ProcessSimulatorView({
   presetOptions,
   initialSelectedPid = null,
   pinInspectorPanel = false,
+  autoFollowFocus = false,
   showBurstBadgeInTokens = embeddedView === 'scheduling',
   formulaBanner,
   initialMode = 'demo',
   showSchedulerBar = !embedded,
   showSpeedControl = !embedded,
   showGanttButton = !embedded,
-  showContextSwitchButton = !embedded,
-  showTheoryButton = !embedded,
   allowPcbInspector = true,
   disableKeyboardShortcuts = embedded,
   customScript,
@@ -91,11 +86,12 @@ export function ProcessSimulatorView({
   const [activePresetId, setActivePresetId] = useState<string | null>(initialPreset?.id ?? null);
   const [isPresetsOpen, setIsPresetsOpen] = useState<boolean>(false);
   const [selectedPid, setSelectedPid] = useState<number | null>(initialSelectedPid);
+  const [manualFocusOverride, setManualFocusOverride] = useState<{
+    focusKey: string;
+    pid: number;
+  } | null>(null);
 
-  const [isTheoryOpen, setIsTheoryOpen] = useState<boolean>(false);
-  const [isContextSwitchOpen, setIsContextSwitchOpen] = useState<boolean>(false);
   const [isGanttOpen, setIsGanttOpen] = useState<boolean>(false);
-  const [theoryTab, setTheoryTab] = useState<TheoryTab>('fcfs');
 
   const demo = useProcessDemoController({
     enabled: mode === 'demo',
@@ -135,12 +131,27 @@ export function ProcessSimulatorView({
     };
   }, [activeSnapshot]);
 
+  const demoFocusKey = `${mode}-${algorithm}-${activePresetId ?? ''}-${demo.demoStepIdx}-${demo.cpuWork ? 'work' : 'rest'}`;
+
   const effectiveSelectedPid =
-    selectedPid !== null && activeSnapshot.pcbs[selectedPid]
-      ? selectedPid
-      : pinInspectorPanel
-        ? (Object.values(activeSnapshot.pcbs)[0]?.pid ?? null)
-        : null;
+    autoFollowFocus && mode === 'demo'
+      ? manualFocusOverride?.focusKey === demoFocusKey &&
+        activeSnapshot.pcbs[manualFocusOverride.pid]
+        ? manualFocusOverride.pid
+        : (demo.demoFocusPid ??
+          (pinInspectorPanel ? (Object.values(activeSnapshot.pcbs)[0]?.pid ?? null) : null))
+      : selectedPid !== null && activeSnapshot.pcbs[selectedPid]
+        ? selectedPid
+        : pinInspectorPanel
+          ? (Object.values(activeSnapshot.pcbs)[0]?.pid ?? null)
+          : null;
+
+  const handleSelectTokenPid = (pid: number) => {
+    setSelectedPid(pid);
+    if (autoFollowFocus && mode === 'demo') {
+      setManualFocusOverride({ focusKey: demoFocusKey, pid });
+    }
+  };
 
   const selectedPcb =
     allowPcbInspector && effectiveSelectedPid !== null
@@ -161,9 +172,6 @@ export function ProcessSimulatorView({
         processesByState.READY.length === 0 &&
         processesByState.RUNNING.length === 0 &&
         processesByState.WAITING.length === 0;
-
-  const isContextSwitchHighlighted =
-    mode === 'demo' ? demo.isDemoContextSwitch : manual.manualContextSwitchPulse;
 
   const prevTimeRef = useRef<number>(activeSnapshot.current_time);
   const [isCpuTicking, setIsCpuTicking] = useState<boolean>(false);
@@ -188,14 +196,6 @@ export function ProcessSimulatorView({
           manual.clearAlert();
           return;
         }
-        if (isTheoryOpen) {
-          setIsTheoryOpen(false);
-          return;
-        }
-        if (isContextSwitchOpen) {
-          setIsContextSwitchOpen(false);
-          return;
-        }
         if (isGanttOpen) {
           setIsGanttOpen(false);
           return;
@@ -206,14 +206,7 @@ export function ProcessSimulatorView({
         }
       }
 
-      if (
-        disableKeyboardShortcuts ||
-        mode !== 'demo' ||
-        isTheoryOpen ||
-        isContextSwitchOpen ||
-        isGanttOpen ||
-        manual.alertInfo
-      ) {
+      if (disableKeyboardShortcuts || mode !== 'demo' || isGanttOpen || manual.alertInfo) {
         return;
       }
 
@@ -239,16 +232,7 @@ export function ProcessSimulatorView({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [
-    disableKeyboardShortcuts,
-    mode,
-    isTheoryOpen,
-    isContextSwitchOpen,
-    isGanttOpen,
-    isPresetsOpen,
-    manual,
-    demo,
-  ]);
+  }, [disableKeyboardShortcuts, mode, isGanttOpen, isPresetsOpen, manual, demo]);
 
   const handleModeChange = (newMode: 'demo' | 'manual') => {
     demo.cancelCpuWork();
@@ -286,16 +270,8 @@ export function ProcessSimulatorView({
 
   const handleDemoReset = () => {
     demo.handleDemoReset();
+    setManualFocusOverride(null);
     setSelectedPid(pinInspectorPanel ? initialSelectedPid : null);
-  };
-
-  const openTheoryModal = () => {
-    const mappedTab: TheoryTab =
-      algorithm === 'SRTF' ? 'sjf' : (algorithm.toLowerCase() as TheoryTab);
-    setTheoryTab(mappedTab);
-    setIsGanttOpen(false);
-    setIsContextSwitchOpen(false);
-    setIsTheoryOpen(true);
   };
 
   const inlinePresetChoices = useMemo(() => {
@@ -320,27 +296,15 @@ export function ProcessSimulatorView({
         narration={narration}
         isDemoFinished={demo.isDemoFinished}
         isSimulationFinished={isSimulationFinished}
-        isContextSwitchHighlighted={isContextSwitchHighlighted}
         inlinePresetChoices={inlinePresetChoices}
         activePresetId={activePresetId}
         showGanttButton={showGanttButton}
         showInlineGantt={showInlineGantt}
-        showContextSwitchButton={showContextSwitchButton}
-        showContextSwitchPane={showContextSwitchPane}
-        showTheoryButton={showTheoryButton}
         formulaBanner={formulaBanner}
         onSelectPreset={handleSelectPreset}
         onOpenGantt={() => {
-          setIsTheoryOpen(false);
-          setIsContextSwitchOpen(false);
           setIsGanttOpen(true);
         }}
-        onOpenContextSwitch={() => {
-          setIsTheoryOpen(false);
-          setIsGanttOpen(false);
-          setIsContextSwitchOpen(true);
-        }}
-        onOpenTheory={openTheoryModal}
       />
 
       <div className="proc-diagram-card">
@@ -360,7 +324,7 @@ export function ProcessSimulatorView({
             isCpuTicking={isCpuTicking}
             registerNodeRef={registerNodeRef}
             registerTokenRef={registerTokenRef}
-            onSelectPid={setSelectedPid}
+            onSelectPid={handleSelectTokenPid}
           />
 
           <aside
@@ -403,7 +367,7 @@ export function ProcessSimulatorView({
               embedded
               snapshot={activeSnapshot}
               selectedPid={effectiveSelectedPid}
-              onSelectPid={allowPcbInspector ? setSelectedPid : undefined}
+              onSelectPid={allowPcbInspector ? handleSelectTokenPid : undefined}
             />
           </div>
         )}
@@ -463,20 +427,7 @@ export function ProcessSimulatorView({
         </div>
       )}
 
-      <TheoryModal
-        isOpen={isTheoryOpen}
-        activeTab={theoryTab}
-        onSelectTab={setTheoryTab}
-        onClose={() => setIsTheoryOpen(false)}
-      />
-
       <AlertDialog alertInfo={manual.alertInfo} onClose={manual.clearAlert} />
-
-      <ContextSwitchModal
-        isOpen={isContextSwitchOpen}
-        onClose={() => setIsContextSwitchOpen(false)}
-        activePid={selectedPid ?? activeSnapshot.running}
-      />
     </section>
   );
 }

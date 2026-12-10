@@ -18,6 +18,31 @@ import {
 
 const ALL_STATES: readonly ProcessState[] = ['NEW', 'READY', 'RUNNING', 'WAITING', 'TERMINATED'];
 
+export function getLocalDiagramMetrics(svgEl: SVGSVGElement | null, wrapEl: HTMLDivElement | null) {
+  if (!svgEl) return null;
+  const svgRect = svgEl.getBoundingClientRect();
+  if (svgRect.width === 0 || svgRect.height === 0) return null;
+
+  // Normalize against any ancestor CSS transform (e.g., Cover Parallax slide-in or scale)
+  // so arrows and token motion stay in local unscaled SVG pixels.
+  const scaleX = wrapEl && wrapEl.clientWidth > 0 ? svgRect.width / wrapEl.clientWidth : 1;
+  const scaleY = wrapEl && wrapEl.clientHeight > 0 ? svgRect.height / wrapEl.clientHeight : 1;
+  const localSvgRect: RectLike = {
+    left: 0,
+    top: 0,
+    width: svgRect.width / scaleX,
+    height: svgRect.height / scaleY,
+  };
+  const toLocalRect = (r: DOMRect): RectLike => ({
+    left: (r.left - svgRect.left) / scaleX,
+    top: (r.top - svgRect.top) / scaleY,
+    width: r.width / scaleX,
+    height: r.height / scaleY,
+  });
+
+  return { localSvgRect, toLocalRect };
+}
+
 /**
  * Manages SVG Bezier arrows between state nodes and staggered FLIP/curve transitions
  * for process tokens using scoped ref maps instead of global DOM queries.
@@ -49,27 +74,8 @@ export function useDiagramArrowsAndMotion(activeSnapshot: ProcessStateSnapshot, 
   );
 
   const updateArrows = useCallback(() => {
-    if (!svgRef.current) return;
-    const svgRect = svgRef.current.getBoundingClientRect();
-    if (svgRect.width === 0 || svgRect.height === 0) return;
-
-    // Normalize against any ancestor CSS scale transform (e.g., Cover Parallax) so arrows
-    // stay aligned in local unscaled SVG pixels even while a parent slide is scaling.
-    const wrapEl = diagramWrapRef.current;
-    const scaleX = wrapEl && wrapEl.clientWidth > 0 ? svgRect.width / wrapEl.clientWidth : 1;
-    const scaleY = wrapEl && wrapEl.clientHeight > 0 ? svgRect.height / wrapEl.clientHeight : 1;
-    const localSvgRect: RectLike = {
-      left: 0,
-      top: 0,
-      width: svgRect.width / scaleX,
-      height: svgRect.height / scaleY,
-    };
-    const toLocalRect = (r: DOMRect): RectLike => ({
-      left: (r.left - svgRect.left) / scaleX,
-      top: (r.top - svgRect.top) / scaleY,
-      width: r.width / scaleX,
-      height: r.height / scaleY,
-    });
+    const metrics = getLocalDiagramMetrics(svgRef.current, diagramWrapRef.current);
+    if (!metrics) return;
 
     const newArrows: ArrowData[] = [];
 
@@ -80,9 +86,9 @@ export function useDiagramArrowsAndMotion(activeSnapshot: ProcessStateSnapshot, 
 
       newArrows.push(
         computeBezierArrow(
-          toLocalRect(fromNode.getBoundingClientRect()),
-          toLocalRect(toNode.getBoundingClientRect()),
-          localSvgRect,
+          metrics.toLocalRect(fromNode.getBoundingClientRect()),
+          metrics.toLocalRect(toNode.getBoundingClientRect()),
+          metrics.localSvgRect,
           spec,
         ),
       );
@@ -125,7 +131,7 @@ export function useDiagramArrowsAndMotion(activeSnapshot: ProcessStateSnapshot, 
   useLayoutEffect(() => {
     const nextRects: Record<number, { rect: RectLike; state: ProcessState }> = {};
     const pcbs = Object.values(activeSnapshot.pcbs);
-    const svgRect = svgRef.current?.getBoundingClientRect() ?? null;
+    const metrics = getLocalDiagramMetrics(svgRef.current, diagramWrapRef.current);
 
     for (const pcb of pcbs) {
       const el = tokenRefs.current.get(pcb.pid);
@@ -144,12 +150,14 @@ export function useDiagramArrowsAndMotion(activeSnapshot: ProcessStateSnapshot, 
       const el = tokenRefs.current.get(pcb.pid);
       if (!el) continue;
       const domRect = el.getBoundingClientRect();
-      const rect: RectLike = {
-        left: domRect.left,
-        top: domRect.top,
-        width: domRect.width,
-        height: domRect.height,
-      };
+      const rect: RectLike = metrics
+        ? metrics.toLocalRect(domRect)
+        : {
+            left: domRect.left,
+            top: domRect.top,
+            width: domRect.width,
+            height: domRect.height,
+          };
       nextRects[pcb.pid] = { rect, state: pcb.state };
 
       const prev = prevTokenRectsRef.current[pcb.pid];
@@ -182,19 +190,19 @@ export function useDiagramArrowsAndMotion(activeSnapshot: ProcessStateSnapshot, 
           ? PROCESS_ARROW_SPECS.find((s) => s.from[0] === prev.state && s.to[0] === pcb.state)
           : undefined;
 
-      if (spec && svgRect && svgRect.width > 0 && svgRect.height > 0) {
+      if (spec && metrics) {
         const fromNode = nodeRefs.current[spec.from[0] as ProcessState];
         const toNode = nodeRefs.current[spec.to[0] as ProcessState];
         if (fromNode && toNode) {
           const group = transitionGroups.get(`${prev.state}->${pcb.state}`) ?? [];
           const orderIdx = Math.max(0, group.indexOf(pcb.pid));
           const arrow = computeBezierArrow(
-            fromNode.getBoundingClientRect(),
-            toNode.getBoundingClientRect(),
-            svgRect,
+            metrics.toLocalRect(fromNode.getBoundingClientRect()),
+            metrics.toLocalRect(toNode.getBoundingClientRect()),
+            metrics.localSvgRect,
             spec,
           );
-          animateAlongCurve(el, prev.rect, rect, arrow.ctrl, svgRect, {
+          animateAlongCurve(el, prev.rect, rect, arrow.ctrl, metrics.localSvgRect, {
             delay: orderIdx * STAGGER_MS,
           });
           continue;

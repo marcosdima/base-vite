@@ -86,7 +86,14 @@ export const CanonicalPcbCard: React.FC<CanonicalPcbCardProps> = ({
 
           <div className="pcb-metrics-grid">
             <div className="pcb-metric-box">
-              <span className="pcb-key">
+              <span
+                className="pcb-key"
+                title={
+                  algorithm === 'SJF' || algorithm === 'SRTF'
+                    ? 'En ejercicios de Gantt se asume conocida la próxima ráfaga; en un SO real se estima con Sₙ₊₁ = w·Tₙ + (1 − w)·Sₙ'
+                    : 'Duración total de la ráfaga de CPU asignada en el modelo de Gantt'
+                }
+              >
                 <LuTimer aria-hidden="true" />{' '}
                 {algorithm === 'SJF' || algorithm === 'SRTF' ? 'Ráfaga estimada:' : 'Ráfaga total:'}
               </span>
@@ -114,7 +121,12 @@ export const CanonicalPcbCard: React.FC<CanonicalPcbCardProps> = ({
                     +
                   </button>
                 )}
-                <span className="unit-label">ticks</span>
+                <span
+                  className="unit-label"
+                  title="1 tick = 1 unidad discreta de CPU (equivalente a las unidades enteras del Gantt)"
+                >
+                  ticks
+                </span>
               </div>
             </div>
 
@@ -124,7 +136,12 @@ export const CanonicalPcbCard: React.FC<CanonicalPcbCardProps> = ({
                 <span className="pcb-val" id="pcb-remaining-val">
                   {pcb.remaining_time}
                 </span>
-                <span className="unit-label">ticks</span>
+                <span
+                  className="unit-label"
+                  title="1 tick = 1 unidad discreta de CPU (equivalente a las unidades enteras del Gantt)"
+                >
+                  ticks
+                </span>
               </div>
             </div>
 
@@ -187,6 +204,17 @@ export const CanonicalPcbCard: React.FC<CanonicalPcbCardProps> = ({
               %)
             </span>
           </div>
+
+          {(algorithm === 'SJF' || algorithm === 'SRTF') && (
+            <p className="pcb-model-note">
+              Modelo de Gantt: 1 <code>tick</code> = 1 u. discreta y se asume conocida la próxima
+              ráfaga; en un SO real se estima con{' '}
+              <code>
+                S<sub>n+1</sub>
+              </code>
+              .
+            </p>
+          )}
         </section>
 
         {/* 3. Bloque secundario: Estructura canónica del PCB en grilla 2x2 */}
@@ -213,7 +241,9 @@ export const CanonicalPcbCard: React.FC<CanonicalPcbCardProps> = ({
               <div className="pcb-subcard-title">
                 <LuShieldCheck />
                 <span>memory limits</span>
-                <span className="pcb-subcard-meta">{arch.memoryLimits.sizeKb} KB</span>
+                <span className="pcb-subcard-meta">
+                  {pcb.state === 'TERMINATED' ? 'Liberada' : `${arch.memoryLimits.sizeKb} KB`}
+                </span>
               </div>
               <div className="pcb-mem-stack">
                 <div className="mem-limit-row">
@@ -260,15 +290,25 @@ export const CanonicalPcbCard: React.FC<CanonicalPcbCardProps> = ({
                 <span>list of open files</span>
               </div>
               <div className="pcb-files-list">
-                {arch.openFiles.map((file) => (
-                  <div key={file.fd} className="pcb-file-item">
-                    <span className="fd-pill">fd {file.fd}</span>
-                    <span className="fd-target" title={file.target}>
-                      {file.target}
+                {arch.openFiles.length === 0 ? (
+                  <div className="pcb-file-item pcb-file-item-empty">
+                    <span className="fd-pill">exit</span>
+                    <span className="fd-target">
+                      Recursos liberados por el SO (archivos cerrados; conserva métricas y retorno
+                      vía wait)
                     </span>
-                    <span className="fd-mode">{file.mode}</span>
                   </div>
-                ))}
+                ) : (
+                  arch.openFiles.map((file) => (
+                    <div key={file.fd} className="pcb-file-item">
+                      <span className="fd-pill">fd {file.fd}</span>
+                      <span className="fd-target" title={file.target}>
+                        {file.target}
+                      </span>
+                      <span className="fd-mode">{file.mode}</span>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           </div>

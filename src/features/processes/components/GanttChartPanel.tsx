@@ -64,7 +64,8 @@ export const GanttChartPanel: React.FC<GanttChartPanelProps> = ({
             <h3>Gráfica de Gantt y Métricas de Planificación</h3>
             {!embedded && (
               <span className="gantt-sub">
-                Criterios de optimización canónicos de la cátedra (Capítulo 5)
+                Criterios de optimización canónicos de la cátedra (Capítulo 5) · 1 tick = 1 unidad
+                discreta de CPU
               </span>
             )}
           </div>
@@ -125,7 +126,10 @@ export const GanttChartPanel: React.FC<GanttChartPanelProps> = ({
       <div className="gantt-chart-section">
         <div className="gantt-track-label">
           <span>Cronograma de Asignación en CPU</span>
-          <span className="gantt-total-clock">
+          <span
+            className="gantt-total-clock"
+            title="1 tick equivale a 1 unidad discreta de tiempo de CPU (como las unidades o ms de los diagramas de Gantt de cátedra)"
+          >
             Reloj actual: <strong>{snapshot.current_time} ticks</strong>
           </span>
         </div>
@@ -216,11 +220,11 @@ export const GanttChartPanel: React.FC<GanttChartPanelProps> = ({
           <span className="table-formula-hint">
             Fórmulas de la cátedra:{' '}
             <strong>
-              T<sub>v</sub> = T<sub>f</sub> − T<sub>ll</sub>
+              T<sub>v</sub> = F − L
             </strong>{' '}
             ·{' '}
             <strong>
-              T<sub>e</sub> = T<sub>v</sub> − T<sub>CPU</sub>
+              T<sub>e</sub> = T<sub>v</sub> − C
             </strong>
           </span>
         </div>
@@ -230,24 +234,16 @@ export const GanttChartPanel: React.FC<GanttChartPanelProps> = ({
             <thead>
               <tr>
                 <th>Proceso</th>
-                <th title="Instante de creación/admisión (Arrival Time)">
-                  Llegada (T<sub>ll</sub>)
-                </th>
-                <th title="Ráfaga total de CPU (Burst Time)">
-                  Ráfaga (T<sub>CPU</sub>)
-                </th>
-                <th title="Instante en que el proceso alcanza TERMINATED">
-                  Fin (T<sub>f</sub>)
-                </th>
+                <th title="Instante de llegada / admisión (L)">Llegada (L)</th>
+                <th title="Uso total de CPU / Ráfaga (C)">Ráfaga (C)</th>
+                <th title="Instante de finalización en TERMINATED (F)">Fin (F)</th>
                 <th title="Tiempo total que el proceso esperó en la cola READY">
                   Espera (T<sub>e</sub>)
                 </th>
                 <th title="Tiempo total de vuelta / estancia (Turnaround)">
                   Vuelta (T<sub>v</sub>)
                 </th>
-                <th title="Tiempo hasta recibir CPU por primera vez (Response Time)">
-                  Respuesta (T<sub>resp</sub>)
-                </th>
+                <th title="Tiempo hasta recibir CPU por primera vez">Respuesta (R)</th>
                 <th>Estado</th>
               </tr>
             </thead>

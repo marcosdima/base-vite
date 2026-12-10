@@ -25,7 +25,9 @@ describe('ProcessesPage', () => {
     expect(screen.getByText('Terminated')).toBeInTheDocument();
     expect(screen.getByText('Waiting')).toBeInTheDocument();
 
-    expect(screen.getByText(/Guía del Planificador/i)).toBeInTheDocument();
+    expect(screen.getByText(/Gráfica de Gantt/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Guía del Planificador/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Cambio de Contexto/i)).not.toBeInTheDocument();
   });
 
   it('steps through the demo script when clicking step button', () => {
@@ -50,28 +52,6 @@ describe('ProcessesPage', () => {
     expect(screen.getByText(/FCFS · Admisión/i)).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'ArrowRight' });
     expect(screen.getByText(/FCFS · Despachar P1/i)).toBeInTheDocument();
-  });
-
-  it('opens and closes the Theory modal via button and Escape key', () => {
-    render(<ProcessesPage />);
-
-    const openTheoryBtn = screen.getByText(/Guía del Planificador/i);
-    fireEvent.click(openTheoryBtn);
-
-    const dialog = screen.getByRole('dialog');
-    expect(
-      within(dialog).getByText('Políticas del Planificador de Corto Plazo'),
-    ).toBeInTheDocument();
-    expect(within(dialog).getByText('First-Come, First-Served (FCFS / FIFO)')).toBeInTheDocument();
-
-    // Click Round Robin tab within the modal
-    const rrTab = within(dialog).getByRole('button', { name: 'Round Robin' });
-    fireEvent.click(rrTab);
-    expect(within(dialog).getByText('Round Robin (Turno Rotatorio)')).toBeInTheDocument();
-
-    // Close modal via Escape key
-    fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.queryByText('Políticas del Planificador de Corto Plazo')).not.toBeInTheDocument();
   });
 
   it('switches to manual mode and creates a process', () => {
@@ -153,36 +133,6 @@ describe('ProcessesPage', () => {
     expect(within(inspector).getByText(/stdin \(\/dev\/tty\)/i)).toBeInTheDocument();
   });
 
-  it('opens and closes the Context Switch modal showing the 3 dispatcher tasks', () => {
-    render(<ProcessesPage />);
-
-    // Open via narration bar button
-    const openCsBtn = document.getElementById('btn-open-context-switch')!;
-    expect(openCsBtn).toBeInTheDocument();
-    fireEvent.click(openCsBtn);
-
-    const csModal = document.getElementById('context-switch-modal')!;
-    expect(csModal).toBeInTheDocument();
-    expect(within(csModal).getByText(/Mecanismo de Cambio de Contexto/i)).toBeInTheDocument();
-    expect(within(csModal).getByText(/save state into PCB₀/i)).toBeInTheDocument();
-    expect(within(csModal).getByText(/reload state from PCB₁/i)).toBeInTheDocument();
-    expect(
-      within(csModal).getByText(/Las 3 Tareas Específicas del Despachador/i),
-    ).toBeInTheDocument();
-    expect(within(csModal).getByText(/Cambiar a Modo Usuario/i)).toBeInTheDocument();
-
-    // Close via close button
-    const closeBtn = document.getElementById('btn-close-cs-modal')!;
-    fireEvent.click(closeBtn);
-    expect(document.getElementById('context-switch-modal')).not.toBeInTheDocument();
-
-    // Reopen and close via Escape
-    fireEvent.click(openCsBtn);
-    expect(document.getElementById('context-switch-modal')).toBeInTheDocument();
-    fireEvent.keyDown(window, { key: 'Escape' });
-    expect(document.getElementById('context-switch-modal')).not.toBeInTheDocument();
-  });
-
   it('shows CPU trabajando... while filling RUNNING border, accelerates on forced step, and updates Gantt modal', () => {
     vi.useFakeTimers();
     render(<ProcessesPage />);
@@ -205,7 +155,6 @@ describe('ProcessesPage', () => {
     expect(screen.getByText(/FCFS · Bloqueo de P1/i)).toBeInTheDocument();
 
     fireEvent.click(stepBtn); // Step 4: dispatch P2
-    expect(document.getElementById('btn-open-context-switch')).toHaveClass('is-highlighted');
 
     const openGanttBtn = document.getElementById('btn-open-gantt')!;
     fireEvent.click(openGanttBtn);
@@ -268,15 +217,6 @@ describe('ProcessesPage', () => {
     expect(
       within(document.getElementById('gantt-panel')!).getAllByText(/17t/i).length,
     ).toBeGreaterThanOrEqual(1);
-
-    // Open Theory modal and verify Fundamentos tab + formula
-    fireEvent.click(document.getElementById('btn-open-theory')!);
-    const dialog = screen.getByRole('dialog');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Fundamentos y Criterios' }));
-    expect(within(dialog).getByText(/Los 3 Planificadores/i)).toBeInTheDocument();
-    expect(
-      within(dialog).getByText(/Los 5 Criterios de Optimización Formales/i),
-    ).toBeInTheDocument();
   });
 
   it('supports embedded mode with initialPresetId and hides general selectors', () => {

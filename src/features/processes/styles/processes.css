@@ -1847,6 +1847,18 @@
   white-space: nowrap;
 }
 
+.pcb-model-note {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.pcb-model-note code {
+  font-family: var(--font-mono);
+  color: var(--active-blue);
+}
+
 .pcb-arch-section {
   display: flex;
   flex-direction: column;
@@ -2067,6 +2079,18 @@
   background: rgba(0, 0, 0, 0.25);
   border-radius: 4px;
   min-width: 0;
+}
+
+.pcb-file-item-empty {
+  grid-column: 1 / -1;
+  align-items: baseline;
+}
+
+.pcb-file-item-empty .fd-target {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.35;
 }
 
 .fd-pill {

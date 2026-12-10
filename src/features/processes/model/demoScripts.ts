@@ -109,20 +109,20 @@ export const SCRIPT_RR: DemoStep[] = [
   {
     events: [{ type: 'tick' }, { type: 'tick' }],
     transition: 'Interrumpir',
-    tag: 'Round Robin · Fin de Quantum',
-    text: 'P1 agota su quantum sin terminar; el temporizador lo interrumpe y vuelve al final de READY para dar turno al siguiente.',
+    tag: 'Round Robin · interrupt (fin de quantum)',
+    text: 'P1 agota su quantum sin terminar; la transición interrupt guarda su estado en PCB hacia READY y da turno al siguiente.',
   },
   {
     events: [{ type: 'dispatch', pid: 2 }],
     transition: 'Despachar',
     tag: 'Round Robin · Despacho P2',
-    text: 'Tras el cambio de contexto, el planificador despacha a P2.',
+    text: 'Tras el cambio de contexto (guardar P1 y recargar P2), el despachador entrega la CPU a P2.',
   },
   {
     events: [{ type: 'tick' }, { type: 'tick' }],
     transition: 'Interrumpir',
-    tag: 'Round Robin · Fin de Quantum',
-    text: 'P2 consume su quantum de 2 ciclos, es interrumpido y vuelve al final de READY.',
+    tag: 'Round Robin · interrupt (fin de quantum)',
+    text: 'P2 consume su quantum de 2 ciclos, ocurre interrupt hacia READY y preserva su contexto en PCB.',
   },
   {
     events: [{ type: 'dispatch', pid: 1 }],
@@ -297,8 +297,8 @@ export const SCRIPT_SRTF: DemoStep[] = [
   {
     events: [{ type: 'admit', pid: 2 }],
     transition: 'Interrumpir',
-    tag: 'SRTF · Desalojo Apropiativo',
-    text: 'Como P2 necesita menos tiempo (2) que el restante de P1 (4), SRTF desaloja a P1 hacia READY y despacha a P2.',
+    tag: 'SRTF · interrupt (menor ráfaga)',
+    text: 'Como P2 necesita menos tiempo (2) que el restante de P1 (4), SRTF dispara interrupt: guarda el estado de P1 en PCB hacia READY y despacha a P2.',
   },
   {
     events: [...repeatTicks(1), { type: 'create', pid: 3, burst_time: 3 }],
@@ -611,8 +611,8 @@ export const COURSE_PRESETS: ProcessPreset[] = [
           { type: 'admit', pid: 2 },
         ],
         transition: 'Interrumpir',
-        tag: 'SRTF Cátedra · t=2 (Desaloja P1)',
-        text: 'En t=2 llega P2 (4t < 5t restantes de P1): SRTF interrumpe a P1 hacia READY y despacha a P2.',
+        tag: 'SRTF Cátedra · t=2 · interrupt (menor ráfaga)',
+        text: 'En t=2 llega P2 (4t < 5t restantes de P1): SRTF dispara interrupt, guarda P1 hacia READY y despacha a P2.',
       },
       {
         events: repeatTicks(2),
@@ -625,8 +625,8 @@ export const COURSE_PRESETS: ProcessPreset[] = [
           { type: 'admit', pid: 3 },
         ],
         transition: 'Interrumpir',
-        tag: 'SRTF Cátedra · t=4 (Desaloja P2)',
-        text: 'En t=4 llega P3 (1t < 2t restantes de P2): SRTF interrumpe a P2 hacia READY y despacha a P3.',
+        tag: 'SRTF Cátedra · t=4 · interrupt (menor ráfaga)',
+        text: 'En t=4 llega P3 (1t < 2t restantes de P2): SRTF dispara interrupt, guarda P2 hacia READY y despacha a P3.',
       },
       {
         events: repeatTicks(1),
@@ -737,8 +737,8 @@ export const SCRIPT_LIFECYCLE_SHORT: DemoStep[] = [
   {
     events: [...repeatTicks(2)],
     transition: 'Salir',
-    tag: 'Ciclo de Vida · Finalización (TERMINATED)',
-    text: 'P2 completa su ráfaga y pasa a TERMINATED. P1 queda en READY listo para retomar.',
+    tag: 'Ciclo de Vida · exit (TERMINATED)',
+    text: 'P2 completa su ráfaga y ejecuta exit hacia TERMINATED: el SO libera sus recursos (conserva métricas finales). P1 queda en READY.',
   },
 ];
 
@@ -761,18 +761,18 @@ export const SCRIPT_CONTEXT_SWITCH: DemoStep[] = [
     events: [{ type: 'dispatch', pid: 1 }],
     transition: 'Despachar',
     tag: 'Cambio de Contexto · Primer Despacho',
-    text: 'El Despachador carga el contexto desde PCB₁, cambia a modo usuario y salta al PC de P1.',
+    text: 'El Despachador ejecuta recargar estado desde PCB₁, cambia a modo usuario y salta al PC de P1.',
   },
   {
     events: [{ type: 'tick' }, { type: 'tick' }],
     transition: 'Interrumpir',
-    tag: 'Cambio de Contexto · Salvar PCB₁',
-    text: 'Expira el quantum (2 ciclos): el SO interrumpe a P1 y ejecuta save state into PCB₁ hacia READY.',
+    tag: 'Cambio de Contexto · interrupt (fin de quantum)',
+    text: 'Expira el quantum (2 ciclos): el SO dispara interrupt sobre P1 y ejecuta guardar estado en PCB₁ hacia READY.',
   },
   {
     events: [{ type: 'dispatch', pid: 2 }],
     transition: 'Despachar',
     tag: 'Cambio de Contexto · Recargar PCB₂',
-    text: 'El Despachador ejecuta reload state from PCB₂, cambia a modo usuario y cede la CPU a P2.',
+    text: 'El Despachador ejecuta recargar estado desde PCB₂, cambia a modo usuario y cede la CPU a P2.',
   },
 ];

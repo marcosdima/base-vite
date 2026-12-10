@@ -98,15 +98,15 @@ export const LiveContextSwitchPanel: React.FC<LiveContextSwitchPanelProps> = ({
     cpuCenterSub = 'Avanzan PC y registros de P1 (consumiendo q = 2).';
     arrowDir = 'to-p1';
   } else if (isDispatchingP1) {
-    cpuCenterTitle = 'reload state from PCB₁';
+    cpuCenterTitle = 'Recargar estado desde PCB₁';
     cpuCenterSub = 'READY → RUNNING: carga PC y registros de P1 en la CPU.';
     arrowDir = 'to-p1';
   } else if (isSavingP1) {
-    cpuCenterTitle = 'save state into PCB₁';
+    cpuCenterTitle = 'Guardar estado en PCB₁';
     cpuCenterSub = 'RUNNING → READY: guarda PC y registros de P1 antes de conmutar.';
     arrowDir = 'from-p1';
   } else if (isDispatchingP2) {
-    cpuCenterTitle = 'reload state from PCB₂';
+    cpuCenterTitle = 'Recargar estado desde PCB₂';
     cpuCenterSub = 'READY → RUNNING: restaura PCB₂ y P2 toma la CPU.';
     arrowDir = 'to-p2';
   }

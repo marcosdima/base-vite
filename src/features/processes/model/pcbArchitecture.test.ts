@@ -45,7 +45,7 @@ describe('pcbArchitecture', () => {
     expect(arch.registers.sp).toBeDefined();
   });
 
-  it('reflects terminated state with HALT instruction', () => {
+  it('reflects terminated state with HALT instruction and released resources', () => {
     const pcb: ProcessControlBlock = {
       pid: 3,
       state: 'TERMINATED',
@@ -59,5 +59,6 @@ describe('pcbArchitecture', () => {
     expect(arch.currentInstruction).toBe('HALT (exit)');
     expect(arch.accounting.completionPercentage).toBe(100);
     expect(arch.registers.flags).toContain('ZF=1');
+    expect(arch.openFiles).toHaveLength(0);
   });
 });

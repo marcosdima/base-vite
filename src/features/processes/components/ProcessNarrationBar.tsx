@@ -1,54 +1,33 @@
-import {
-  LuArrowRightLeft,
-  LuBookOpen,
-  LuChartGantt,
-  LuCircleCheck,
-  LuMessageSquare,
-} from 'react-icons/lu';
+import { LuChartGantt, LuCircleCheck, LuMessageSquare } from 'react-icons/lu';
 import type { ProcessPreset } from '@/features/processes/model/types';
 
 export interface ProcessNarrationBarProps {
   narration: { tag: string; text: string };
   isDemoFinished: boolean;
   isSimulationFinished: boolean;
-  isContextSwitchHighlighted: boolean;
   inlinePresetChoices: readonly ProcessPreset[];
   activePresetId: string | null;
   showGanttButton: boolean;
   showInlineGantt: boolean;
-  showContextSwitchButton: boolean;
-  showContextSwitchPane: boolean;
-  showTheoryButton: boolean;
   formulaBanner?: { label: string; formula: string; note: string };
   onSelectPreset: (preset: ProcessPreset) => void;
   onOpenGantt: () => void;
-  onOpenContextSwitch: () => void;
-  onOpenTheory: () => void;
 }
 
 export function ProcessNarrationBar({
   narration,
   isDemoFinished,
   isSimulationFinished,
-  isContextSwitchHighlighted,
   inlinePresetChoices,
   activePresetId,
   showGanttButton,
   showInlineGantt,
-  showContextSwitchButton,
-  showContextSwitchPane,
-  showTheoryButton,
   formulaBanner,
   onSelectPreset,
   onOpenGantt,
-  onOpenContextSwitch,
-  onOpenTheory,
 }: ProcessNarrationBarProps) {
   const hasAnyHeaderAction =
-    showGanttButton ||
-    showContextSwitchButton ||
-    showTheoryButton ||
-    inlinePresetChoices.length > 0;
+    (showGanttButton && !showInlineGantt) || inlinePresetChoices.length > 0;
 
   return (
     <div
@@ -97,30 +76,6 @@ export function ProcessNarrationBar({
                 onClick={onOpenGantt}
               >
                 <LuChartGantt /> Gráfica de Gantt
-              </button>
-            )}
-
-            {showContextSwitchButton && !showContextSwitchPane && (
-              <button
-                type="button"
-                className={`btn-theory-info btn-cs-info ${isContextSwitchHighlighted ? 'is-highlighted' : ''}`}
-                id="btn-open-context-switch"
-                title="Ver mecanismo formal de Cambio de Contexto (Context Switch)"
-                onClick={onOpenContextSwitch}
-              >
-                <LuArrowRightLeft /> Cambio de Contexto
-              </button>
-            )}
-
-            {showTheoryButton && (
-              <button
-                type="button"
-                className="btn-theory-info"
-                id="btn-open-theory"
-                title="Ver guía de políticas del planificador"
-                onClick={onOpenTheory}
-              >
-                <LuBookOpen /> Guía del Planificador
               </button>
             )}
           </div>

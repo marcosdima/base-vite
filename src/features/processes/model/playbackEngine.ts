@@ -9,7 +9,7 @@ import {
   SCRIPT_SJF,
   SCRIPT_SRTF,
 } from './demoScripts';
-import type { SchedulingAlgorithm } from './types';
+import type { ProcessStateSnapshot, SchedulingAlgorithm } from './types';
 
 export interface CpuWorkState {
   targetStepIdx: number;
@@ -141,4 +141,63 @@ export function buildSimulationUpToStep(
     }
   }
   return sim;
+}
+
+const TRANSITION_FOCUS_PRIORITY = new Set([
+  'dispatch',
+  'interrupt',
+  'io_wait',
+  'io_complete',
+  'exit',
+]);
+
+/**
+ * Resolves which process PID should receive PCB inspector focus for the current demo step.
+ */
+export function resolveDemoFocusPid(
+  script: readonly DemoStep[],
+  stepIdx: number,
+  snapshot: ProcessStateSnapshot,
+  cpuWork: CpuWorkState | null = null,
+): number | null {
+  if (cpuWork && snapshot.running !== null && snapshot.pcbs[snapshot.running]) {
+    return snapshot.running;
+  }
+
+  const step = script[stepIdx] ?? script[0];
+  if (step?.focusPid !== undefined && snapshot.pcbs[step.focusPid]) {
+    return step.focusPid;
+  }
+
+  if (step) {
+    for (let i = step.events.length - 1; i >= 0; i -= 1) {
+      const evt = step.events[i];
+      if (
+        evt &&
+        TRANSITION_FOCUS_PRIORITY.has(evt.type) &&
+        evt.pid !== undefined &&
+        snapshot.pcbs[evt.pid]
+      ) {
+        return evt.pid;
+      }
+    }
+
+    if (
+      step.events.some((evt) => evt.type === 'tick') &&
+      snapshot.running === null &&
+      snapshot.timeline &&
+      snapshot.timeline.length > 0
+    ) {
+      const lastRanPid = snapshot.timeline[snapshot.timeline.length - 1]?.pid;
+      if (lastRanPid !== undefined && snapshot.pcbs[lastRanPid]) {
+        return lastRanPid;
+      }
+    }
+  }
+
+  if (snapshot.running !== null && snapshot.pcbs[snapshot.running]) {
+    return snapshot.running;
+  }
+
+  return Object.values(snapshot.pcbs)[0]?.pid ?? null;
 }

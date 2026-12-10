@@ -128,8 +128,8 @@ function manualReducer(state: ManualState, action: ManualAction): ManualState {
           snapshot: nextSnap,
           activeTransition: 'Salir',
           narration: {
-            tag: 'Tick CPU · Fin de Ráfaga',
-            text: `P${prevRunning} agotó su tiempo restante en el ciclo ${nextSnap.current_time} y pasó a TERMINATED.`,
+            tag: 'Tick CPU · exit (TERMINATED)',
+            text: `P${prevRunning} completó su ráfaga en t=${nextSnap.current_time} (exit): no guarda contexto para reanudar; el SO libera sus recursos y conserva métricas finales.`,
           },
         };
       }
@@ -140,8 +140,8 @@ function manualReducer(state: ManualState, action: ManualAction): ManualState {
           activeTransition: 'Interrumpir',
           contextSwitchPulse: true,
           narration: {
-            tag: 'Tick CPU · Quantum Expirado',
-            text: `P${prevRunning} agotó su quantum (${nextSnap.quantum} ticks) y fue desalojado hacia READY.`,
+            tag: 'Tick CPU · interrupt (fin de quantum)',
+            text: `P${prevRunning} agotó su quantum (${nextSnap.quantum} ticks): interrupt guarda su estado en PCB y regresa a READY.`,
           },
         };
       }
@@ -347,8 +347,8 @@ export function useProcessManualController(initialAlgorithm: SchedulingAlgorithm
             type: 'APPLY_EVENT',
             event: { type: 'interrupt', pid: snap.running },
             narration: {
-              tag: 'Interrupción Manual',
-              text: `Proceso P${snap.running} desalojado de la CPU hacia READY.`,
+              tag: 'Interrupción · interrupt',
+              text: `P${snap.running} desalojado por interrupt: guarda su estado en PCB y regresa a READY.`,
             },
             transitionLabel: 'Interrumpir',
             pulseContextSwitch: true,
@@ -371,8 +371,8 @@ export function useProcessManualController(initialAlgorithm: SchedulingAlgorithm
             type: 'APPLY_EVENT',
             event: { type: 'io_wait', pid: snap.running },
             narration: {
-              tag: 'Bloqueo por E/S',
-              text: `Proceso P${snap.running} bloqueado en espera de E/S (WAITING).`,
+              tag: 'Bloqueo · I/O or event wait',
+              text: `P${snap.running} solicita E/S o evento: guarda su estado en PCB y pasa a WAITING.`,
             },
             transitionLabel: 'E/S o evento espera',
           });
@@ -419,8 +419,8 @@ export function useProcessManualController(initialAlgorithm: SchedulingAlgorithm
             type: 'APPLY_EVENT',
             event: { type: 'exit', pid: snap.running },
             narration: {
-              tag: 'Salida de Proceso',
-              text: `Proceso P${snap.running} terminó su ejecución (TERMINATED).`,
+              tag: 'Terminación · exit',
+              text: `P${snap.running} ejecuta exit hacia TERMINATED: no preserva contexto para reanudar; el SO libera sus recursos y conserva métricas finales.`,
             },
             transitionLabel: 'Salir',
           });

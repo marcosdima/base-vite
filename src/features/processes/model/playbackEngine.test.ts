@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { SCRIPT_FCFS } from './demoScripts';
-import { buildSimulationUpToStep, countStepTicks, resolveDemoScript } from './playbackEngine';
+import { SCRIPT_FCFS, SCRIPT_LIFECYCLE_SHORT } from './demoScripts';
+import {
+  buildSimulationUpToStep,
+  countStepTicks,
+  resolveDemoFocusPid,
+  resolveDemoScript,
+} from './playbackEngine';
 
 describe('playbackEngine', () => {
   it('resolves scripts by customScript > preset > algorithm priority', () => {
@@ -19,5 +24,19 @@ describe('playbackEngine', () => {
     });
 
     expect(fullAt3.current_time).toBeGreaterThanOrEqual(partialBeforeTick.current_time);
+  });
+
+  it('dynamically focuses P1 and then P2 across lifecycle steps', () => {
+    const snapStep2 = buildSimulationUpToStep(SCRIPT_LIFECYCLE_SHORT, 2).getStateSnapshot();
+    expect(resolveDemoFocusPid(SCRIPT_LIFECYCLE_SHORT, 2, snapStep2)).toBe(1);
+
+    const snapStep5 = buildSimulationUpToStep(SCRIPT_LIFECYCLE_SHORT, 5).getStateSnapshot();
+    expect(resolveDemoFocusPid(SCRIPT_LIFECYCLE_SHORT, 5, snapStep5)).toBe(2);
+
+    const snapStep6 = buildSimulationUpToStep(SCRIPT_LIFECYCLE_SHORT, 6).getStateSnapshot();
+    expect(resolveDemoFocusPid(SCRIPT_LIFECYCLE_SHORT, 6, snapStep6)).toBe(1);
+
+    const snapStep7 = buildSimulationUpToStep(SCRIPT_LIFECYCLE_SHORT, 7).getStateSnapshot();
+    expect(resolveDemoFocusPid(SCRIPT_LIFECYCLE_SHORT, 7, snapStep7)).toBe(2);
   });
 });

@@ -79,12 +79,15 @@ export function getProcessArchitectureDetails(
         ? 'IF=0, ZF=0, SF=0'
         : 'IF=1, ZF=0, SF=0';
 
-  const openFiles = [
-    { fd: 0, target: 'stdin (/dev/tty)', mode: 'r' },
-    { fd: 1, target: 'stdout (/dev/tty)', mode: 'w' },
-    { fd: 2, target: 'stderr (/dev/tty)', mode: 'w' },
-    { fd: 3, target: `app_p${pid}_datos.bin`, mode: 'rw' },
-  ];
+  const openFiles =
+    pcb.state === 'TERMINATED'
+      ? []
+      : [
+          { fd: 0, target: 'stdin (/dev/tty)', mode: 'r' },
+          { fd: 1, target: 'stdout (/dev/tty)', mode: 'w' },
+          { fd: 2, target: 'stderr (/dev/tty)', mode: 'w' },
+          { fd: 3, target: `app_p${pid}_datos.bin`, mode: 'rw' },
+        ];
 
   return {
     programCounter: pcHex,

@@ -85,6 +85,7 @@ export interface DemoStep {
   transition?: string;
   tag: string;
   text: string;
+  focusPid?: number;
 }
 
 export interface ProcessPreset {
