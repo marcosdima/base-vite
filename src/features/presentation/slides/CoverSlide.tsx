@@ -42,14 +42,9 @@ export function CoverSlide() {
             </span>
             <h3>Monoprocesador</h3>
           </div>
-          <div className="char-mini-diagram font-mono" aria-hidden="true">
-            <span className="mini-chip is-ok">1 CPU física</span>
-            <span className="mini-chip">P₀ ↔ P₁</span>
-            <span className="mini-chip">Cambio de contexto</span>
-          </div>
           <p>
-            Un único procesador ejecuta instrucciones de un solo proceso por instante; la
-            concurrencia se logra alternando procesos en CPU mediante cambios de contexto.
+            Un único procesador ejecuta instrucciones de un solo proceso a la vez; la concurrencia
+            se logra alternando procesos en CPU mediante cambios de contexto.
           </p>
         </article>
 
@@ -59,11 +54,6 @@ export function CoverSlide() {
               <LuServer />
             </span>
             <h3>Fuertemente acoplado</h3>
-          </div>
-          <div className="char-mini-diagram font-mono" aria-hidden="true">
-            <span className="mini-chip">CPU · Memoria · E/S</span>
-            <span className="mini-bus">Bus y Reloj único</span>
-            <span className="mini-chip is-purple">1 SO central</span>
           </div>
           <p>
             La CPU, la memoria principal y los dispositivos comparten bus y reloj del sistema,
@@ -78,11 +68,6 @@ export function CoverSlide() {
             </span>
             <h3>Multiprogramación concurrente</h3>
           </div>
-          <div className="char-mini-diagram font-mono" aria-hidden="true">
-            <span className="mini-chip">RAM: P1 · P2 · P3</span>
-            <span className="mini-chip is-warn">P1 en WAITING</span>
-            <span className="mini-chip is-ok">CPU → P2</span>
-          </div>
           <p>
             Mantiene varios programas en memoria para aprovechar al máximo la CPU intercalando su
             ejecución; el planificador de largo plazo regula el grado de multiprogramación.
@@ -95,11 +80,6 @@ export function CoverSlide() {
               <LuUsers />
             </span>
             <h3>Multiusuarios</h3>
-          </div>
-          <div className="char-mini-diagram font-mono" aria-hidden="true">
-            <span className="mini-chip">U₁ / U₂</span>
-            <span className="mini-chip is-ok">UID · GID · ACL</span>
-            <span className="mini-chip">Aislamiento</span>
           </div>
           <p>
             Ejecución concurrente en tiempo compartido de tareas pertenecientes a múltiples

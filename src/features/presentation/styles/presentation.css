@@ -567,47 +567,6 @@
   color: var(--text-title);
 }
 
-.char-mini-diagram {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 8px 11px;
-  background: var(--bg-main);
-  border: 1px solid var(--border-main);
-  border-radius: 9px;
-  font-size: 0.78rem;
-  color: var(--text-muted);
-}
-
-.mini-chip {
-  padding: 3px 8px;
-  border-radius: 5px;
-  background: rgba(148, 163, 184, 0.12);
-  color: var(--text-main);
-  font-weight: 700;
-}
-
-.mini-chip.is-warn {
-  background: rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
-}
-
-.mini-chip.is-ok {
-  background: rgba(16, 185, 129, 0.15);
-  color: #34d399;
-}
-
-.mini-chip.is-purple {
-  background: rgba(168, 85, 247, 0.16);
-  color: #d8b4fe;
-}
-
-.mini-bus {
-  color: #c4b5fd;
-  font-weight: 700;
-}
-
 .pres-char-card p {
   margin: 0;
   font-size: clamp(1rem, 1.14vw, 1.14rem);
@@ -719,7 +678,7 @@
   width: 2px;
   flex: 1;
   margin: 4px 0;
-  background: linear-gradient(180deg, #38bdf8, rgba(56, 189, 248, 0.25));
+  background: linear-gradient(0deg, #38bdf8, rgba(56, 189, 248, 0.25));
 }
 
 .mem-stack-visual {

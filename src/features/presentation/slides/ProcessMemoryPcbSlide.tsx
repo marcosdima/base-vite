@@ -5,7 +5,7 @@ const PCB_CANONICAL_FIELDS = [
   { key: 'process state', desc: 'Estado actual (NEW, READY, RUNNING…)' },
   { key: 'process number', desc: 'Identificador único del proceso (PID)' },
   { key: 'program counter', desc: 'Dirección de la próxima instrucción' },
-  { key: 'CPU registers', desc: 'Acumuladores, SP y flags / PSW' },
+  { key: 'CPU registers', desc: 'Acumuladores, SP y flags' },
   { key: 'CPU scheduling', desc: 'Prioridad, punteros a colas y parámetros' },
   { key: 'memory limits', desc: 'Registros base/límite o tablas de páginas' },
   { key: 'accounting info', desc: 'Tiempo de CPU usado, límites y cuenta' },
@@ -48,28 +48,15 @@ export function ProcessMemoryPcbSlide() {
 
           <div className="proc-mem-layout">
             <div className="mem-axis-col font-mono">
-              <span>max</span>
-              <span className="mem-axis-line" />
               <span>0</span>
+              <span className="mem-axis-line" />
+              <span>max</span>
             </div>
 
             <div className="mem-stack-visual font-mono">
-              <div className="mem-seg seg-stack">
-                <strong>stack</strong>
-                <span>↓ Variables locales, parámetros y direcciones de retorno</span>
-              </div>
-
-              <div className="mem-seg seg-free">
-                <strong>↓ Espacio libre compartido ↑</strong>
-                <span>
-                  Zona virtual sin asignar que permite crecer dinámicamente al <code>stack</code>{' '}
-                  hacia abajo y al <code>heap</code> hacia arriba sin colisionar
-                </span>
-              </div>
-
-              <div className="mem-seg seg-heap">
-                <strong>heap</strong>
-                <span>↑ Memoria asignada dinámicamente en ejecución</span>
+              <div className="mem-seg seg-text">
+                <strong>text</strong>
+                <span>Código ejecutable (instrucciones)</span>
               </div>
 
               <div className="mem-seg seg-data">
@@ -77,9 +64,22 @@ export function ProcessMemoryPcbSlide() {
                 <span>Variables globales y estáticas</span>
               </div>
 
-              <div className="mem-seg seg-text">
-                <strong>text</strong>
-                <span>Código ejecutable (instrucciones)</span>
+              <div className="mem-seg seg-heap">
+                <strong>heap</strong>
+                <span>↓ Memoria asignada dinámicamente en ejecución</span>
+              </div>
+
+              <div className="mem-seg seg-free">
+                <strong>↓ Espacio libre compartido ↑</strong>
+                <span>
+                  Zona virtual sin asignar que permite crecer dinámicamente al <code>heap</code>{' '}
+                  hacia abajo y al <code>stack</code> hacia arriba sin colisionar
+                </span>
+              </div>
+
+              <div className="mem-seg seg-stack">
+                <strong>stack</strong>
+                <span>↑ Variables locales, parámetros y direcciones de retorno</span>
               </div>
             </div>
           </div>
