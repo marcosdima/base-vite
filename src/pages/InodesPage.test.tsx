@@ -90,7 +90,7 @@ describe('InodesPage', () => {
     expect(screen.getByText(/25[.,]600 datos \+/i)).toBeInTheDocument();
   });
 
-  it('switches between block pointers view and stacked FCB metadata view with explanation modal', () => {
+  it('switches between block pointers view and stacked FCB metadata view without opening a modal', () => {
     render(<InodesPage />);
 
     // Initially in pointers view
@@ -109,26 +109,9 @@ describe('InodesPage', () => {
     expect(screen.getByText(/Tamaño lógico/i)).toBeInTheDocument();
     expect(screen.getByText(/Bloques en disco \(4 KB\)/i)).toBeInTheDocument();
 
-    // Click on Timestamps to verify structured 3-row detail table in modal and animated title
+    // Clicking a field no longer opens any floating explanation modal
     fireEvent.click(screen.getByText(/Timestamps \(3\)/i));
-    expect(screen.getAllByText(/^timestamps \(3\)$/i).length).toBeGreaterThan(0);
-    expect(screen.getByLabelText(/Desglose de marcas de tiempo FCB/i)).toBeInTheDocument();
-    expect(screen.getByText(/^Acceso de lectura \(atime\)$/i)).toBeInTheDocument();
-    expect(screen.getByText(/^Escritura de datos \(mtime\)$/i)).toBeInTheDocument();
-    expect(screen.getByText(/^Cambio de metadatos \(ctime\)$/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Entendido/i }));
-
-    // Click on Permisos y ACL to open the explanation modal with animated 'mode' title and vertical breakdown diagram
-    fireEvent.click(screen.getByText(/Permisos y ACL/i));
-    expect(screen.getAllByText(/^mode$/i).length).toBeGreaterThan(0);
-    expect(screen.getByLabelText(/Diagrama de desglose del campo mode/i)).toBeInTheDocument();
-    expect(screen.getByText(/Tipo de archivo/i)).toBeInTheDocument();
-    expect(screen.getByText(/Propietario \(Dueño\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/chmod 644 documento\.dat/i)).toBeInTheDocument();
-
-    // Close via Escape key
-    fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.queryByLabelText(/Diagrama de desglose del campo mode/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     // Switch back to pointers
     const pointersSwitchBtn = screen.getByRole('button', { name: /Punteros \[0\.\.14\]/i });

@@ -1,4 +1,4 @@
-import { LuArrowRight, LuFileCode, LuFileText, LuInfo, LuLayers } from 'react-icons/lu';
+import { LuArrowRight, LuFileCode, LuFileText, LuLayers } from 'react-icons/lu';
 import {
   BRANCHES,
   BRANCH_SLOT,
@@ -26,7 +26,6 @@ interface InodeCardProps {
   metaItems: readonly FcbFieldSpec[];
   onChangeViewMode: (mode: 'pointers' | 'metadata') => void;
   onSelectLogical: (logical: number) => void;
-  onSelectMeta: (metaId: string) => void;
 }
 
 export function InodeCard({
@@ -38,7 +37,6 @@ export function InodeCard({
   metaItems,
   onChangeViewMode,
   onSelectLogical,
-  onSelectMeta,
 }: InodeCardProps) {
   return (
     <div className="inode-column">
@@ -157,23 +155,10 @@ export function InodeCard({
 
         {viewMode === 'metadata' && (
           <div className="inode-meta-list">
-            <div className="meta-list-hint">
-              <LuInfo />
-              <span>Clic en un campo para ver su rol en el FCB</span>
-            </div>
             {metaItems.map((item) => (
-              <div
-                key={item.id}
-                className="meta-friendly-item"
-                onClick={() => onSelectMeta(item.id)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => handleActivateKeyDown(e, () => onSelectMeta(item.id))}
-                title={`Clic para ver explicación de ${item.name}`}
-              >
+              <div key={item.id} className="meta-friendly-item">
                 <div className="meta-item-top">
                   <span className="meta-title-friendly">{item.name}</span>
-                  <LuInfo className="meta-click-icon" aria-hidden="true" />
                 </div>
                 <div className="meta-value-line font-mono">{item.value}</div>
                 <div className="meta-summary-line">{item.summary}</div>

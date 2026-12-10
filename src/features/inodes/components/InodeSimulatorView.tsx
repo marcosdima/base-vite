@@ -1,5 +1,4 @@
 import { type DiagramTab, useInodeExplorer } from '../hooks/useInodeExplorer';
-import { FcbMetaModal } from './FcbMetaModal';
 import { InodeCard } from './InodeCard';
 import { InodeToolbar } from './InodeToolbar';
 import { LogicalAddressInspector } from './LogicalAddressInspector';
@@ -68,7 +67,6 @@ export function InodeSimulatorView({
           metaItems={explorer.metaItems}
           onChangeViewMode={explorer.setViewMode}
           onSelectLogical={(l) => explorer.selectLogical(l, explorer.dataBlocks)}
-          onSelectMeta={explorer.setSelectedMetaId}
         />
 
         <div className="disk-column">
@@ -113,14 +111,6 @@ export function InodeSimulatorView({
           </div>
         )}
       </div>
-
-      <FcbMetaModal
-        selectedMeta={explorer.selectedMeta}
-        metadata={explorer.metadata}
-        dataBlocks={explorer.dataBlocks}
-        indexBlocks={explorer.indexBlocks}
-        onClose={() => explorer.setSelectedMetaId(null)}
-      />
     </div>
   );
 }

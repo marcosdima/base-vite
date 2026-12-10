@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { getAddressingBreakdown } from '@/features/inodes/model/addressBreakdown';
 import {
   BRANCH_FIRST_LOGICAL,
@@ -70,19 +70,10 @@ export function useInodeExplorer({
   const [logicalInput, setLogicalInput] = useState<string>(String(clampedInitialLogical ?? 0));
   const [viewMode, setViewMode] = useState<'pointers' | 'metadata'>(initialViewMode);
   const [diagramTab, setDiagramTab] = useState<DiagramTab>(initialDiagramTab);
-  const [selectedMetaId, setSelectedMetaId] = useState<string | null>(null);
   const [sizeInput, setSizeInput] = useState<string>('');
   const [sizeUnit, setSizeUnit] = useState<SizeUnit>('MB');
 
   const map = useMemo(() => new BlockMap(1234), []);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSelectedMetaId(null);
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
 
   const totalBlocks = useMemo(() => map.totalBlocks(dataBlocks), [map, dataBlocks]);
   const indexBlocks = useMemo(() => map.indexBlocks(dataBlocks), [map, dataBlocks]);
@@ -131,11 +122,6 @@ export function useInodeExplorer({
     [metadata, dataBlocks, indexBlocks],
   );
 
-  const selectedMeta = useMemo(() => {
-    if (!selectedMetaId) return null;
-    return metaItems.find((item) => item.id === selectedMetaId) ?? null;
-  }, [metaItems, selectedMetaId]);
-
   return {
     map,
     dataBlocks,
@@ -150,9 +136,6 @@ export function useInodeExplorer({
     setViewMode,
     diagramTab,
     setDiagramTab,
-    selectedMetaId,
-    setSelectedMetaId,
-    selectedMeta,
     sizeInput,
     setSizeInput,
     sizeUnit,
