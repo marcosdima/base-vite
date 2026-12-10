@@ -9,10 +9,11 @@ import { CpuPoliciesSlide } from './slides/CpuPoliciesSlide';
 import { DirectoryFcbRamSlide } from './slides/DirectoryFcbRamSlide';
 import { DiskFragmentationSlide } from './slides/DiskFragmentationSlide';
 import { FcbAnatomySlide } from './slides/FcbAnatomySlide';
+import { FileSystemIntroSlide } from './slides/FileSystemIntroSlide';
 import { ProcessMemoryPcbSlide } from './slides/ProcessMemoryPcbSlide';
 import { SchedulersCriteriaSlide } from './slides/SchedulersCriteriaSlide';
 
-export type SlideSection = 'intro' | 'processes' | 'inodes';
+export type SlideSection = 'intro' | 'processes' | 'files' | 'inodes';
 
 export interface SlideRenderContext {
   onGoTo: (index: number) => void;
@@ -49,6 +50,7 @@ function DeckClosingSlide({ onGoTo, onPrev }: SlideRenderContext) {
 export const SECTION_GROUPS: ReadonlyArray<{ id: SlideSection; label: string }> = [
   { id: 'intro', label: 'Intro' },
   { id: 'processes', label: 'Procesos' },
+  { id: 'files', label: 'Archivos' },
   { id: 'inodes', label: 'Inodos' },
 ];
 
@@ -97,8 +99,29 @@ export const SLIDE_DECK: readonly SlideDefinition[] = [
     Component: CpuPoliciesSlide,
   },
   {
-    id: 'dir-fcb-teoria',
+    id: 'archivos-intro',
     chapter: 'Cap. 11 · Archivos',
+    title: 'Sistema de Archivos, Diseño en Capas y FCB',
+    section: 'files',
+    Component: FileSystemIntroSlide,
+  },
+  {
+    id: 'alloc-compare',
+    chapter: 'Cap. 11 · Disco',
+    title: 'Asignación de Bloques: Contigua, Ligada/FAT e Indexada',
+    section: 'files',
+    Component: AllocationCompareSlide,
+  },
+  {
+    id: 'fragmentacion-disco',
+    chapter: 'Cap. 11 · Disco',
+    title: 'Fragmentación Externa, Fragmentación Interna y Overhead',
+    section: 'files',
+    Component: DiskFragmentationSlide,
+  },
+  {
+    id: 'dir-fcb-teoria',
+    chapter: 'Cap. 11 · Inodos',
     title: '¿Qué es un Directorio? FCB y Operaciones en RAM',
     section: 'inodes',
     Component: DirectoryFcbRamSlide,
@@ -109,20 +132,6 @@ export const SLIDE_DECK: readonly SlideDefinition[] = [
     title: 'Anatomía del FCB / Inodo',
     section: 'inodes',
     Component: FcbAnatomySlide,
-  },
-  {
-    id: 'fragmentacion-disco',
-    chapter: 'Cap. 11 · Disco',
-    title: 'Fragmentación Externa, Fragmentación Interna y Overhead',
-    section: 'inodes',
-    Component: DiskFragmentationSlide,
-  },
-  {
-    id: 'alloc-compare',
-    chapter: 'Cap. 11 · Disco',
-    title: 'Asignación de Bloques: Contigua, Ligada/FAT e Indexada',
-    section: 'inodes',
-    Component: AllocationCompareSlide,
   },
   {
     id: 'cierre-presentacion',
