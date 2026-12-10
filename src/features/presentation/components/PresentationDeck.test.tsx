@@ -53,7 +53,7 @@ describe('PresentationDeck transitions', () => {
     fireEvent.keyDown(window, { key: 'ArrowRight' });
 
     const host = document.querySelector('.pres-stage-exiting-host')!;
-    expect(document.getElementById('pres-counter')).toHaveTextContent('3 / 12');
+    expect(document.getElementById('pres-counter')).toHaveTextContent('3 / 11');
     expect(host.children).toHaveLength(1);
     expect(host).not.toHaveClass('is-on-top');
     // Outgoing ghost snapshot must never retain duplicate element IDs
@@ -68,7 +68,7 @@ describe('PresentationDeck transitions', () => {
 
     // Navigate backward from slide 3 -> 2: outgoing sheet peels off on top
     fireEvent.keyDown(window, { key: 'ArrowLeft' });
-    expect(document.getElementById('pres-counter')).toHaveTextContent('2 / 12');
+    expect(document.getElementById('pres-counter')).toHaveTextContent('2 / 11');
     expect(host).toHaveClass('is-on-top');
 
     await act(async () => {

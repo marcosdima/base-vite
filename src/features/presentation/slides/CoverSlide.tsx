@@ -35,21 +35,21 @@ export function CoverSlide() {
       </aside>
 
       <div className="pres-chars-grid">
-        <article className="pres-char-card pres-card-accent-blue">
+        <article className="pres-char-card pres-card-accent-amber">
           <div className="pres-char-head">
-            <span className="pres-char-icon icon-blue">
-              <LuLayers />
+            <span className="pres-char-icon icon-amber">
+              <LuCpu />
             </span>
-            <h3>Multiprogramación</h3>
+            <h3>Monoprocesador</h3>
           </div>
           <div className="char-mini-diagram font-mono" aria-hidden="true">
-            <span className="mini-chip">RAM: P1 · P2 · P3</span>
-            <span className="mini-chip is-warn">P1 en E/S</span>
-            <span className="mini-chip is-ok">CPU → P2</span>
+            <span className="mini-chip is-ok">1 CPU física</span>
+            <span className="mini-chip">P₀ ↔ P₁</span>
+            <span className="mini-chip">Cambio de contexto</span>
           </div>
           <p>
-            Mantiene varios programas en memoria para lograr el máximo aprovechamiento de la CPU; el
-            planificador de largo plazo controla el grado de multiprogramación.
+            Un único procesador ejecuta instrucciones de un solo proceso por instante; la
+            concurrencia se logra alternando procesos en CPU mediante cambios de contexto.
           </p>
         </article>
 
@@ -61,13 +61,31 @@ export function CoverSlide() {
             <h3>Fuertemente acoplado</h3>
           </div>
           <div className="char-mini-diagram font-mono" aria-hidden="true">
-            <span className="mini-chip">CPU₀ + CPU₁</span>
-            <span className="mini-bus">Bus · Reloj · RAM</span>
-            <span className="mini-chip is-purple">1 SO</span>
+            <span className="mini-chip">CPU · Memoria · E/S</span>
+            <span className="mini-bus">Bus y Reloj único</span>
+            <span className="mini-chip is-purple">1 SO central</span>
           </div>
           <p>
-            Los procesadores comparten memoria principal, reloj y bus del sistema coordinados bajo
-            un único sistema operativo central.
+            La CPU, la memoria principal y los dispositivos comparten bus y reloj del sistema,
+            coordinados bajo un único sistema operativo central.
+          </p>
+        </article>
+
+        <article className="pres-char-card pres-card-accent-blue">
+          <div className="pres-char-head">
+            <span className="pres-char-icon icon-blue">
+              <LuLayers />
+            </span>
+            <h3>Multiprogramación concurrente</h3>
+          </div>
+          <div className="char-mini-diagram font-mono" aria-hidden="true">
+            <span className="mini-chip">RAM: P1 · P2 · P3</span>
+            <span className="mini-chip is-warn">P1 en WAITING</span>
+            <span className="mini-chip is-ok">CPU → P2</span>
+          </div>
+          <p>
+            Mantiene varios programas en memoria para aprovechar al máximo la CPU intercalando su
+            ejecución; el planificador de largo plazo regula el grado de multiprogramación.
           </p>
         </article>
 
@@ -76,7 +94,7 @@ export function CoverSlide() {
             <span className="pres-char-icon icon-green">
               <LuUsers />
             </span>
-            <h3>Multiusuario</h3>
+            <h3>Multiusuarios</h3>
           </div>
           <div className="char-mini-diagram font-mono" aria-hidden="true">
             <span className="mini-chip">U₁ / U₂</span>
@@ -86,24 +104,6 @@ export function CoverSlide() {
           <p>
             Ejecución concurrente en tiempo compartido de tareas pertenecientes a múltiples
             usuarios, aislando memoria y validando permisos sobre archivos.
-          </p>
-        </article>
-
-        <article className="pres-char-card pres-card-accent-amber">
-          <div className="pres-char-head">
-            <span className="pres-char-icon icon-amber">
-              <LuCpu />
-            </span>
-            <h3>Multiprocesador</h3>
-          </div>
-          <div className="char-mini-diagram font-mono" aria-hidden="true">
-            <span className="mini-chip is-ok">SMP (homogéneo)</span>
-            <span className="mini-chip">ASMP (asimétrico)</span>
-          </div>
-          <p>
-            Más de un procesador compartiendo memoria y dispositivos bajo el mismo SO: en{' '}
-            <strong>SMP</strong> comparten carga de forma homogénea; en <strong>ASMP</strong> un
-            procesador coordina el sistema.
           </p>
         </article>
       </div>

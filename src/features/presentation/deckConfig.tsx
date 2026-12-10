@@ -1,9 +1,6 @@
 import type React from 'react';
 import { ProcessSimulatorView } from '@/features/processes/components/ProcessSimulatorView';
-import {
-  SCRIPT_CONTEXT_SWITCH,
-  SCRIPT_LIFECYCLE_SHORT,
-} from '@/features/processes/model/demoScripts';
+import { SCRIPT_LIFECYCLE_SHORT } from '@/features/processes/model/demoScripts';
 import { AllocationCompareSlide } from './slides/AllocationCompareSlide';
 import { ContextSwitchTheorySlide } from './slides/ContextSwitchTheorySlide';
 import { CoverSlide } from './slides/CoverSlide';
@@ -70,22 +67,6 @@ export const SLIDE_DECK: readonly SlideDefinition[] = [
     title: 'Cambio de Contexto y Tareas del Despachador',
     section: 'processes',
     render: () => <ContextSwitchTheorySlide />,
-  },
-  {
-    id: 'context-switch-vivo',
-    chapter: 'Cap. 3 · Práctica',
-    title: 'Rutina de Cambio de Contexto en Vivo',
-    section: 'processes',
-    isSimStage: true,
-    render: () => (
-      <div className="pres-sim-pane">
-        <ProcessSimulatorView
-          embedded
-          embeddedView="context-switch"
-          customScript={SCRIPT_CONTEXT_SWITCH}
-        />
-      </div>
-    ),
   },
   {
     id: 'planificadores-criterios',

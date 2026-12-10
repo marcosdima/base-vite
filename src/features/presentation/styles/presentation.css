@@ -874,16 +874,6 @@
   gap: 10px;
 }
 
-.cs-tl-axis-badge {
-  font-size: 0.74rem;
-  font-weight: 700;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: rgba(56, 189, 248, 0.12);
-  color: #7dd3fc;
-  border: 1px solid rgba(56, 189, 248, 0.35);
-}
-
 .cs-svg-wrap {
   background: radial-gradient(circle at top, rgba(30, 41, 59, 0.45), rgba(11, 15, 25, 0.94));
   border: 1px solid var(--border-main);
@@ -985,8 +975,18 @@
 }
 
 /* ==========================================================================
-   LÁMINAS 6 Y 7: LAYOUT LIMPIO EN 2 FILAS (2 CARDS ARRIBA + 1 ANCHA ABAJO)
+   LÁMINA 5 (EX 6): PLANIFICADORES, 4 CIRCUNSTANCIAS Y 5 CRITERIOS
+   LÁMINA 6 (EX 7): POLÍTICAS DE CPU EN 2 FILAS
    ========================================================================== */
+.pres-sched-layout {
+  display: grid;
+  grid-template-rows: minmax(0, 1.44fr) minmax(0, 0.86fr);
+  gap: 14px;
+  height: 100%;
+  min-height: 0;
+  align-items: stretch;
+}
+
 .pres-two-row-layout {
   display: grid;
   grid-template-rows: minmax(0, 1.12fr) minmax(0, 0.88fr);
@@ -1008,8 +1008,6 @@
   justify-content: space-between;
 }
 
-.pres-two-row-layout .circ-split-grid,
-.pres-two-row-layout .criteria-five-grid,
 .pres-two-row-layout .rr-two-visuals,
 .pres-two-row-layout .prio-problem-solution,
 .pres-two-row-layout .mlfq-wide-grid {
@@ -1017,24 +1015,36 @@
   align-content: stretch;
 }
 
-.compact-rows-list {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  flex: 1;
-  gap: 8px;
+.sched-panel-card {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 12px;
+  min-height: 0;
 }
 
-.compact-row-item {
-  padding: 9px 12px;
+.sched-planners-list {
+  display: grid;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  row-gap: 7.5%;
+  min-height: 0;
+  height: 100%;
+}
+
+.sched-planner-item {
+  padding: 10px 14px;
   border-radius: 10px;
   background: var(--bg-main);
   border: 1px solid var(--border-main);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-height: 0;
 }
 
-.compact-row-item.is-accent {
-  border-color: rgba(56, 189, 248, 0.4);
-  background: rgba(56, 189, 248, 0.07);
+.sched-planner-item.is-accent {
+  border-color: rgba(56, 189, 248, 0.42);
+  background: rgba(56, 189, 248, 0.08);
 }
 
 .row-head {
@@ -1042,11 +1052,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 3px;
 }
 
 .row-head strong {
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   color: var(--text-title);
 }
 
@@ -1059,58 +1068,101 @@
   color: #7dd3fc;
 }
 
-.compact-row-item p {
-  font-size: 0.84rem;
+.sched-planner-item p {
+  font-size: 0.85rem;
   color: var(--text-muted);
   line-height: 1.4;
 }
 
-.circ-split-grid {
+.sched-circ-body {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 10px;
+  min-height: 0;
+  height: 100%;
+}
+
+.circ-modes-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
-.circ-group {
-  border-radius: 10px;
-  padding: 10px 11px;
+.circ-mode-pill {
+  padding: 8px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--border-main);
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  border: 1px solid var(--border-main);
+  gap: 2px;
 }
 
-.circ-group.is-nonpreemptive {
-  background: rgba(16, 185, 129, 0.06);
-  border-color: rgba(16, 185, 129, 0.28);
-}
-
-.circ-group.is-preemptive {
-  background: rgba(168, 85, 247, 0.07);
-  border-color: rgba(168, 85, 247, 0.3);
-}
-
-.circ-group-tag {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 700;
+.circ-mode-pill strong {
+  font-size: 0.82rem;
   color: var(--text-title);
 }
 
-.circ-item {
-  display: flex;
-  align-items: flex-start;
+.circ-mode-pill span {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.circ-mode-pill.is-nonpreemptive {
+  background: rgba(16, 185, 129, 0.08);
+  border-color: rgba(16, 185, 129, 0.34);
+}
+
+.circ-mode-pill.is-nonpreemptive strong {
+  color: #6ee7b7;
+}
+
+.circ-mode-pill.is-preemptive {
+  background: rgba(168, 85, 247, 0.09);
+  border-color: rgba(168, 85, 247, 0.36);
+}
+
+.circ-mode-pill.is-preemptive strong {
+  color: #d8b4fe;
+}
+
+.circ-four-rows {
+  display: grid;
+  grid-template-rows: repeat(4, minmax(0, 1fr));
   gap: 8px;
+  min-height: 0;
+  height: 100%;
+}
+
+.circ-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--bg-main);
+  border: 1px solid var(--border-main);
+  min-height: 0;
+}
+
+.circ-row.is-base {
+  border-color: rgba(16, 185, 129, 0.3);
+  background: rgba(16, 185, 129, 0.05);
+}
+
+.circ-row.is-preempt {
+  border-color: rgba(168, 85, 247, 0.34);
+  background: rgba(168, 85, 247, 0.06);
 }
 
 .circ-num {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   border-radius: 6px;
-  background: var(--bg-main);
+  background: var(--bg-card);
   border: 1px solid var(--border-light);
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   font-weight: 700;
   color: var(--text-title);
   display: inline-flex;
@@ -1119,11 +1171,44 @@
   flex-shrink: 0;
 }
 
-.circ-item small {
-  display: block;
-  margin-top: 2px;
+.circ-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.circ-transition {
+  align-self: flex-start;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.circ-row-main small {
   font-size: 0.78rem;
   color: var(--text-muted);
+  line-height: 1.32;
+}
+
+.circ-scope-tag {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.circ-scope-tag.is-base {
+  background: rgba(16, 185, 129, 0.14);
+  color: #6ee7b7;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.circ-scope-tag.is-preempt {
+  background: rgba(168, 85, 247, 0.16);
+  color: #d8b4fe;
+  border: 1px solid rgba(168, 85, 247, 0.38);
 }
 
 .criteria-strip-head {
@@ -1142,17 +1227,21 @@
 .criteria-five-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
+  height: 100%;
+  min-height: 0;
 }
 
 .crit-tile {
-  padding: 10px 12px;
-  border-radius: 10px;
+  padding: 13px 14px;
+  border-radius: 11px;
   background: var(--bg-main);
   border: 1px solid var(--border-main);
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 0;
 }
 
 .crit-tile.is-max {
@@ -1163,6 +1252,12 @@
 .crit-tile.is-min {
   border-color: rgba(56, 189, 248, 0.35);
   background: rgba(56, 189, 248, 0.06);
+}
+
+.crit-head {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
 }
 
 .crit-dir {
@@ -1181,14 +1276,35 @@
 }
 
 .crit-tile strong {
-  font-size: 0.9rem;
+  font-size: 0.96rem;
   color: var(--text-title);
 }
 
 .crit-tile p {
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   color: var(--text-muted);
-  line-height: 1.38;
+  line-height: 1.42;
+}
+
+.crit-metric {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid var(--border-main);
+  color: var(--text-main);
+  text-align: center;
+}
+
+.crit-tile.is-max .crit-metric {
+  border-color: rgba(16, 185, 129, 0.32);
+  color: #6ee7b7;
+}
+
+.crit-tile.is-min .crit-metric {
+  border-color: rgba(56, 189, 248, 0.32);
+  color: #7dd3fc;
 }
 
 /* Slide 7: RR + Prioridades + MLFQ ancho */
@@ -2481,6 +2597,7 @@
   .pres-cover-split,
   .pres-proc-theory-grid,
   .pres-cs-layout,
+  .pres-sched-layout,
   .pres-two-row-layout,
   .pres-top-pair,
   .pres-dir-top-grid,
@@ -2494,6 +2611,21 @@
     grid-template-columns: 1fr;
     height: auto;
   }
+
+  .pres-sched-layout {
+    grid-template-rows: auto;
+  }
+
+  .sched-panel-card {
+    grid-template-rows: auto auto;
+  }
+
+  .sched-planners-list,
+  .circ-four-rows {
+    grid-template-rows: auto;
+    row-gap: 10px;
+    height: auto;
+  }
 }
 
 @media (max-width: 780px) {
@@ -2503,13 +2635,22 @@
 
   .pres-chars-grid,
   .pcb-kernel-grid,
-  .circ-split-grid,
+  .circ-modes-summary,
   .rr-two-visuals,
   .prio-problem-solution,
   .dir-impl-compare,
   .fcb-detail-bottom,
   .frag-footer-grid {
     grid-template-columns: 1fr;
+  }
+
+  .circ-row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .circ-scope-tag {
+    grid-column: 2;
+    justify-self: start;
   }
 
   .pipe-steps-grid {

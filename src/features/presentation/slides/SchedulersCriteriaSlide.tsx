@@ -3,91 +3,105 @@ import { PresentationCard } from '../components/PresentationCard';
 
 export function SchedulersCriteriaSlide() {
   return (
-    <div className="pres-two-row-layout">
+    <div className="pres-sched-layout">
       <div className="pres-top-pair">
-        <PresentationCard accent="blue">
+        <PresentationCard accent="blue" className="sched-panel-card">
           <h3>
             <LuLayers /> Los 3 Planificadores
           </h3>
-          <div className="compact-rows-list">
-            <div className="compact-row-item">
+          <div className="sched-planners-list">
+            <div className="sched-planner-item">
               <div className="row-head">
                 <strong>Largo plazo (Trabajos)</strong>
                 <span className="tag-chip font-mono">seg / min</span>
               </div>
               <p>
-                Controla el <strong>grado de multiprogramación</strong> y equilibra procesos{' '}
-                <strong>I/O-bound</strong> (ráfagas cortas de CPU) y <strong>CPU-bound</strong>{' '}
-                (ráfagas largas de CPU).
+                Controla el <strong>grado de multiprogramación</strong> (<code>NEW → READY</code>) y
+                equilibra procesos <strong>I/O-bound</strong> (ráfagas cortas de CPU) y{' '}
+                <strong>CPU-bound</strong> (ráfagas largas de CPU).
               </p>
             </div>
-            <div className="compact-row-item">
+            <div className="sched-planner-item">
               <div className="row-head">
                 <strong>Mediano plazo</strong>
                 <span className="tag-chip font-mono">swap out / in</span>
               </div>
               <p>
-                Retira o reingresa temporalmente procesos parcialmente ejecutados para regular el
-                uso de memoria principal.
+                Retira (<code>swap out</code>) o reingresa (<code>swap in</code>) temporalmente
+                procesos parcialmente ejecutados para regular el uso de memoria principal.
               </p>
             </div>
-            <div className="compact-row-item is-accent">
+            <div className="sched-planner-item is-accent">
               <div className="row-head">
                 <strong>Corto plazo (CPU)</strong>
                 <span className="tag-chip font-mono">ms (muy alta)</span>
               </div>
               <p>
-                Selecciona de la cola <code>READY</code> el próximo proceso que recibirá la CPU.
+                Selecciona de la cola <code>READY</code> el próximo proceso que recibirá la CPU (
+                <code>READY → RUNNING</code>).
               </p>
             </div>
           </div>
         </PresentationCard>
 
-        <PresentationCard accent="purple">
+        <PresentationCard accent="purple" className="sched-panel-card">
           <h3>
             <LuZap /> Las 4 Circunstancias de Planificación
           </h3>
-          <div className="circ-split-grid">
-            <div className="circ-group is-nonpreemptive">
-              <div className="circ-group-tag">Solo 1 y 4 → No Apropiativo (Cooperativo)</div>
-              <div className="circ-item">
-                <span className="circ-num">1</span>
-                <div>
-                  <code>corriendo → esperando</code>
-                  <small>El proceso solicita E/S o espera un evento.</small>
-                </div>
+          <div className="sched-circ-body">
+            <div className="circ-modes-summary">
+              <div className="circ-mode-pill is-nonpreemptive">
+                <strong>No apropiativo (Non-preemptive)</strong>
+                <span>Solo 1 y 4 · Cesión voluntaria de CPU</span>
               </div>
-              <div className="circ-item">
-                <span className="circ-num">4</span>
-                <div>
-                  <code>corriendo → terminado</code>
-                  <small>El proceso finaliza su ejecución.</small>
-                </div>
+              <div className="circ-mode-pill is-preemptive">
+                <strong>Apropiativo (Preemptive)</strong>
+                <span>1, 2, 3 y 4 · Permite desalojo en 2 y 3</span>
               </div>
             </div>
 
-            <div className="circ-group is-preemptive">
-              <div className="circ-group-tag">1, 2, 3 y 4 → Apropiativo (Preemptive)</div>
-              <div className="circ-item">
-                <span className="circ-num">2</span>
-                <div>
-                  <code>corriendo → listo</code>
-                  <small>Interrupción de reloj (fin de quantum).</small>
+            <div className="circ-four-rows">
+              <div className="circ-row is-base">
+                <span className="circ-num">1</span>
+                <div className="circ-row-main">
+                  <code className="circ-transition font-mono">RUNNING → WAITING</code>
+                  <small>El proceso solicita E/S o espera un evento.</small>
                 </div>
+                <span className="circ-scope-tag is-base">No aprop. + Aprop.</span>
               </div>
-              <div className="circ-item">
-                <span className="circ-num">3</span>
-                <div>
-                  <code>esperando → listo</code>
-                  <small>Fin de E/S (ej. desalojo en SRTF).</small>
+
+              <div className="circ-row is-preempt">
+                <span className="circ-num">2</span>
+                <div className="circ-row-main">
+                  <code className="circ-transition font-mono">RUNNING → READY</code>
+                  <small>Interrupción de reloj (fin de quantum) o desalojo.</small>
                 </div>
+                <span className="circ-scope-tag is-preempt">Solo Apropiativo</span>
+              </div>
+
+              <div className="circ-row is-preempt">
+                <span className="circ-num">3</span>
+                <div className="circ-row-main">
+                  <code className="circ-transition font-mono">WAITING → READY</code>
+                  <small>Fin de E/S o evento esperado (ej. desalojo en SRTF).</small>
+                </div>
+                <span className="circ-scope-tag is-preempt">Solo Apropiativo</span>
+              </div>
+
+              <div className="circ-row is-base">
+                <span className="circ-num">4</span>
+                <div className="circ-row-main">
+                  <code className="circ-transition font-mono">RUNNING → TERMINATED</code>
+                  <small>El proceso finaliza su ejecución.</small>
+                </div>
+                <span className="circ-scope-tag is-base">No aprop. + Aprop.</span>
               </div>
             </div>
           </div>
         </PresentationCard>
       </div>
 
-      <PresentationCard as="section" accent="green">
+      <PresentationCard as="section" accent="green" className="sched-panel-card">
         <div className="criteria-strip-head">
           <h3>
             <LuClock /> Los 5 Criterios de Evaluación de CPU
@@ -99,35 +113,50 @@ export function SchedulersCriteriaSlide() {
 
         <div className="criteria-five-grid">
           <div className="crit-tile is-max">
-            <span className="crit-dir">↑ Maximizar</span>
-            <strong>Utilización de CPU</strong>
+            <div className="crit-head">
+              <span className="crit-dir">↑ Maximizar</span>
+              <strong>Utilización de CPU</strong>
+            </div>
             <p>Mantener la CPU ocupada la mayor fracción de tiempo posible.</p>
+            <div className="crit-metric font-mono">Máxima ocupación de CPU</div>
           </div>
+
           <div className="crit-tile is-max">
-            <span className="crit-dir">↑ Maximizar</span>
-            <strong>Rendimiento</strong>
-            <p>
-              Cantidad de procesos completados por unidad de tiempo (<code>proc / t</code>).
-            </p>
+            <div className="crit-head">
+              <span className="crit-dir">↑ Maximizar</span>
+              <strong>Rendimiento</strong>
+            </div>
+            <p>Cantidad de procesos completados por unidad de tiempo.</p>
+            <div className="crit-metric font-mono">proc / unidad de tiempo</div>
           </div>
+
           <div className="crit-tile is-min">
-            <span className="crit-dir">↓ Minimizar</span>
-            <strong>Tiempo de vuelta (Tᵥ)</strong>
-            <p>
-              Estancia total del proceso: <code>Tᵥ = T_f − T_ll</code>.
-            </p>
+            <div className="crit-head">
+              <span className="crit-dir">↓ Minimizar</span>
+              <strong>Tiempo de vuelta (Tᵥ)</strong>
+            </div>
+            <p>Estancia total desde que ingresa hasta que finaliza el proceso.</p>
+            <div className="crit-metric font-mono">Tᵥ = T_f − T_ll</div>
           </div>
+
           <div className="crit-tile is-min">
-            <span className="crit-dir">↓ Minimizar</span>
-            <strong>Tiempo de espera (Tₑ)</strong>
+            <div className="crit-head">
+              <span className="crit-dir">↓ Minimizar</span>
+              <strong>Tiempo de espera (Tₑ)</strong>
+            </div>
             <p>
-              Suma de intervalos en cola <code>READY</code>: <code>Tₑ = Tᵥ − T_CPU</code>.
+              Suma de intervalos que el proceso espera en la cola <code>READY</code>.
             </p>
+            <div className="crit-metric font-mono">Tₑ = Tᵥ − T_CPU</div>
           </div>
+
           <div className="crit-tile is-min">
-            <span className="crit-dir">↓ Minimizar</span>
-            <strong>Tiempo de respuesta</strong>
-            <p>Desde que llega la solicitud hasta la primera respuesta del proceso.</p>
+            <div className="crit-head">
+              <span className="crit-dir">↓ Minimizar</span>
+              <strong>Tiempo de respuesta</strong>
+            </div>
+            <p>Intervalo desde la solicitud hasta producir la primera respuesta.</p>
+            <div className="crit-metric font-mono">Solicitud → 1.ª respuesta</div>
           </div>
         </div>
       </PresentationCard>

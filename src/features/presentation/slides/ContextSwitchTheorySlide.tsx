@@ -6,8 +6,7 @@ export function ContextSwitchTheorySlide() {
     <div className="pres-cs-layout">
       <PresentationCard as="section" accent="purple" className="pres-cs-timeline-card">
         <div className="cs-tl-header">
-          <h3>Cambio de Contexto de Proceso a Proceso</h3>
-          <span className="cs-tl-axis-badge font-mono">Eje temporal ↓</span>
+          <h3>Cambio de Contexto</h3>
         </div>
 
         <div className="cs-svg-wrap">
@@ -117,7 +116,7 @@ export function ContextSwitchTheorySlide() {
             />
             <line
               x1="756"
-              y1="250"
+              y1="240"
               x2="756"
               y2="378"
               stroke="#475569"
@@ -310,32 +309,32 @@ export function ContextSwitchTheorySlide() {
               x="688"
               y="206"
               width="136"
-              height="44"
+              height="34"
               rx="7"
               fill="#0b2922"
               stroke="#34d399"
               strokeWidth="1.8"
             />
-            <text x="756" y="232" textAnchor="middle" fill="#34d399" fontSize="12" fontWeight="700">
+            <text x="756" y="227" textAnchor="middle" fill="#34d399" fontSize="12" fontWeight="700">
               Ejecutando
             </text>
 
             {/* Flecha 3: P1 -> SO */}
             <path
-              d="M 688 248 L 522 286"
+              d="M 688 238 L 522 282"
               fill="none"
               stroke="#fbbf24"
               strokeWidth="2.2"
               markerEnd="url(#cs-arr-amber)"
             />
             <text
-              x="614"
-              y="253"
+              x="608"
+              y="248"
               textAnchor="middle"
               fill="#fde68a"
               fontSize="10.5"
               fontWeight="700"
-              transform="rotate(-12.9 614 253)"
+              transform="rotate(-14.8 608 248)"
             >
               Evento de salida
             </text>
