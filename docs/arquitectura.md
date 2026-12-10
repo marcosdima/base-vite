@@ -24,7 +24,7 @@ src/
 │   ├── processes/                     # Dominio Procesos: model/, motion/, hooks/, components/, styles/
 │   ├── inodes/                        # Dominio Inodos y FCB: model/, hooks/, components/ (e diagram/), styles/
 │   ├── terminal/                      # Shell interactiva: utils/, data/, commands/, hooks/, components/, styles/
-│   └── presentation/                  # Deck de 12 ventanas: deckConfig.tsx, components/, slides/, styles/
+│   └── presentation/                  # Deck de 11 ventanas: deckConfig.tsx, components/, slides/, styles/
 ├── components/ui/                     # Primitivas UI agnósticas (SpotlightCardGrid, Terminal)
 ├── hooks/                             # Hooks reutilizables sin UI (useStepNavigation, usePlayback)
 ├── styles/                            # Tokens globales, reset, base, app-shell y shared/
@@ -37,8 +37,8 @@ src/
 - Las rutas `/processes`, `/inodes` y `/terminal` montan `ProcessSimulatorView`, `InodeSimulatorView` y `TerminalWorkspace` con todas las herramientas de experimentación activas.
 - `/presentation` monta `PresentationDeck` siguiendo un registro único (`deckConfig.tsx`):
   - Las láminas teóricas viven de a **un archivo por ventana** en `src/features/presentation/slides/`.
-  - Las ventanas de demostración en vivo (Ventanas 3 y 5) reutilizan `ProcessSimulatorView` directamente (sin acoplamiento página-a-página ni modificar las vistas standalone).
-  - La Ventana 9 (`FcbAnatomySlide`) comparte exactamente los mismos metadatos (`fcbMetadata.ts`) y renderizador visual (`FcbMetaDiagramRenderer.tsx`) que el modal del simulador de inodos, evitando definiciones duplicadas.
+  - La ventana de demostración en vivo (Ventana 3) reutiliza `ProcessSimulatorView` directamente (sin acoplamiento página-a-página ni modificar las vistas standalone).
+  - La Ventana 8 (`FcbAnatomySlide`) comparte exactamente los mismos metadatos (`fcbMetadata.ts`) y renderizador visual (`FcbMetaDiagramRenderer.tsx`) que el modal del simulador de inodos, evitando definiciones duplicadas.
 
 ---
 
@@ -72,7 +72,7 @@ src/
 
 ### `features/presentation/`
 
-- **`deckConfig.tsx`**: única fuente de verdad que asocia metadatos (`id`, `chapter`, `title`, `section`, `isSimStage`) y componente de cada una de las 12 ventanas.
+- **`deckConfig.tsx`**: única fuente de verdad que asocia metadatos (`id`, `chapter`, `title`, `section`, `isSimStage`) y componente de cada una de las 11 ventanas.
 - **`components/`**: `PresentationDeck.tsx` y `DeckTopBar.tsx`.
 - **`slides/`**: `CoverSlide`, `ProcessMemoryPcbSlide`, `ContextSwitchTheorySlide`, `SchedulersCriteriaSlide`, `CpuPoliciesSlide`, `DirectoryFcbRamSlide`, `FcbAnatomySlide`, `AllocationCompareSlide`, `DiskFragmentationSlide`, `GuidedFileExampleSlide`.
 
