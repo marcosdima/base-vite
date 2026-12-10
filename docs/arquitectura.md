@@ -38,7 +38,7 @@ src/
 - `/presentation` monta `PresentationDeck` siguiendo un registro único (`deckConfig.tsx`):
   - Las láminas teóricas viven de a **un archivo por ventana** en `src/features/presentation/slides/`.
   - La ventana de demostración en vivo (Ventana 3) reutiliza `ProcessSimulatorView` directamente (sin acoplamiento página-a-página ni modificar las vistas standalone).
-  - La Ventana 8 (`FcbAnatomySlide`) comparte exactamente los mismos metadatos (`fcbMetadata.ts`) y renderizador visual (`FcbMetaDiagramRenderer.tsx`) que el modal del simulador de inodos, evitando definiciones duplicadas.
+  - La Ventana 8 (`FcbAnatomySlide`) comparte exactamente los mismos metadatos (`fcbMetadata.ts`) y renderizador visual (`FcbMetaDiagramRenderer.tsx`) que la vista de metadatos del simulador de inodos, evitando definiciones duplicadas.
 
 ---
 
@@ -62,7 +62,7 @@ src/
 
 - **`model/`**: `blockMap.ts` (esquema UNIX 4 KB con cálculo bajo demanda hasta ~4 TB), `addressBreakdown.ts` (fórmulas N1/N2/N3), `fcbMetadata.ts` (fuente única de campos del FCB).
 - **`hooks/`**: `useInodeExplorer.ts` (tamaño lógico, selección de bloque `L`, pestaña de diagrama y modal de explicación con cierre por `Escape`).
-- **`components/`**: `InodeSimulatorView`, `InodeToolbar`, `InodeCard`, `SizeControlCard`, `LogicalAddressInspector`, `FcbMetaModal`, `FcbMetaDiagramRenderer`, `MetaFieldDiagrams`, `ModeDiagram` y subcarpeta `diagram/` (`diagramModel.ts`, `BlockDiagram.tsx`, `IndirectBranchSection.tsx`, `ResolutionPathView.tsx`, `IndexBlockCard.tsx`, `TargetDataBlocksGrid.tsx`).
+- **`components/`**: `InodeSimulatorView`, `InodeToolbar`, `InodeCard`, `SizeControlCard`, `LogicalAddressInspector`, `FcbMetaDiagramRenderer`, `MetaFieldDiagrams`, `ModeDiagram` y subcarpeta `diagram/` (`diagramModel.ts`, `BlockDiagram.tsx`, `IndirectBranchSection.tsx`, `ResolutionPathView.tsx`, `IndexBlockCard.tsx`, `TargetDataBlocksGrid.tsx`).
 
 ### `features/terminal/`
 

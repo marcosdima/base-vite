@@ -37,7 +37,7 @@ Según el diagrama **"Esquema combinado: UNIX (4K bytes / bloque)"** y la estruc
 | **`size`**             | Tamaño lógico en bytes                                                                                                 | Determina el fin válido de datos dentro del último bloque asignado.                                                                                                               |
 | **`block count`**      | Bloques físicos ocupados (datos + bloques índice)                                                                      | Mide el consumo físico real (relevante para _sparse files_), verificación de cuotas de disco (_disk quotas_), herramientas como `du`/`stat`, y recuperación física al desasignar. |
 
-> **Fuente única compartida:** Estos 6 campos se mantienen definidos en [`src/features/inodes/model/fcbMetadata.ts`](../../src/features/inodes/model/fcbMetadata.ts) y alimentan tanto al modal del simulador (`/inodes`) como a la lámina interactiva de anatomía del FCB (`/presentation`).
+> **Fuente única compartida:** Estos 6 campos se mantienen definidos en [`src/features/inodes/model/fcbMetadata.ts`](../../src/features/inodes/model/fcbMetadata.ts) y alimentan tanto la vista de metadatos del simulador (`/inodes`) como la lámina interactiva de anatomía del FCB (`/presentation`).
 
 > **Nota sobre alcance:** Campos o utilidades POSIX como `nlink`, `df`, `Superbloque` o las reglas de grafos acíclicos con `ln` / `ln -s` / `unlink` no figuran explícitamente en las diapositivas seleccionadas del eje base, por lo que no se presentan como metadatos obligatorios en la lámina introductoria (aunque sí están implementados en `/terminal`).
 
