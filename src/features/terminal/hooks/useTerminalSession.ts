@@ -37,7 +37,7 @@ export function useTerminalSession() {
     command: 'Sesión lista',
     title: 'Terminal conectada al VFS y al planificador',
     detail:
-      'Ejecutá un comando o tocá un ejemplo de abajo. La consola muestra salidas estilo UNIX y este panel explica qué cambió en el sistema.',
+      'Ejecutá un comando o desplegá la ayuda visual para probar ejemplos. La consola muestra salidas estilo UNIX y explica qué cambió en el sistema.',
   });
 
   const bumpFs = useCallback(() => setFsStats(filesystemStats(fs)), [fs]);
@@ -57,7 +57,7 @@ export function useTerminalSession() {
         {
           fs,
           blockMap,
-          getCwd: () => cwd,
+          initialCwd: HOME_DIR,
           updateCwd: setCwd,
           bumpFs,
           setLastAction,
@@ -69,7 +69,7 @@ export function useTerminalSession() {
         },
         setLastAction,
       ),
-    [blockMap, bumpFs, bumpProc, cwd, fs, procSim],
+    [blockMap, bumpFs, bumpProc, fs, procSim],
   );
 
   const runShortcut = useCallback((command: string) => {

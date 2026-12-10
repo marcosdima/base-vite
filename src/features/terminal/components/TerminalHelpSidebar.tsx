@@ -1,10 +1,11 @@
-import { LuCpu, LuFolderTree, LuInfo, LuPlay, LuTerminal } from 'react-icons/lu';
+import { LuCpu, LuFolderTree, LuInfo, LuPlay, LuTerminal, LuX } from 'react-icons/lu';
 import type { FilesystemStats } from '@/features/os/filesystem';
 import type { SchedulingAlgorithm } from '@/features/processes/model/types';
 import type { ActionFeedback } from '../commands/fsCommands';
 import { CONSOLE_SHORTCUTS, FILE_SHORTCUTS, PROCESS_SHORTCUTS } from '../data/shortcuts';
 
 interface TerminalHelpSidebarProps {
+  id?: string;
   cwd: string;
   fsStats: FilesystemStats;
   procStats: {
@@ -14,23 +15,39 @@ interface TerminalHelpSidebarProps {
   };
   lastAction: ActionFeedback;
   onRunShortcut: (command: string) => void;
+  onClose?: () => void;
 }
 
 export function TerminalHelpSidebar({
+  id,
   cwd,
   fsStats,
   procStats,
   lastAction,
   onRunShortcut,
+  onClose,
 }: TerminalHelpSidebarProps) {
   return (
-    <aside className="terminal-help-panel" aria-label="Ayuda visual de la terminal">
+    <aside id={id} className="terminal-help-panel" aria-label="Ayuda visual de la terminal">
       <div className="terminal-help-header">
         <div className="terminal-help-title">
           <LuInfo />
           <span>Ayuda visual</span>
         </div>
-        <span className="terminal-help-badge">UNIX / POSIX</span>
+        <div className="terminal-help-header-actions">
+          <span className="terminal-help-badge">UNIX / POSIX</span>
+          {onClose && (
+            <button
+              type="button"
+              className="terminal-help-close"
+              aria-label="Cerrar ayuda visual"
+              title="Cerrar ayuda visual"
+              onClick={onClose}
+            >
+              <LuX aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="terminal-live-grid">
@@ -127,8 +144,8 @@ export function TerminalHelpSidebar({
       </div>
 
       <div className="terminal-help-footer">
-        Escribí <code>help</code> o <code>/help</code> en la consola para ver toda la lista de
-        comandos, o usá ↑ / ↓ para repetir comandos anteriores.
+        Escribí <code>help</code> en la consola para ver toda la lista de comandos, o usá ↑ / ↓ para
+        repetir comandos anteriores.
       </div>
     </aside>
   );

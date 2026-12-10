@@ -17,6 +17,96 @@ import type {
   TerminalProps,
 } from './Terminal.types';
 
+function tokenizeCommandLine(input: string): { tokens: string[]; error?: string } {
+  const tokens: string[] = [];
+  let current = '';
+  let hasToken = false;
+  let inSingle = false;
+  let inDouble = false;
+  let escaped = false;
+
+  for (let i = 0; i < input.length; i += 1) {
+    const ch = input[i]!;
+
+    if (escaped) {
+      current += ch;
+      hasToken = true;
+      escaped = false;
+      continue;
+    }
+
+    if (inSingle) {
+      if (ch === "'") {
+        inSingle = false;
+      } else {
+        current += ch;
+      }
+      hasToken = true;
+      continue;
+    }
+
+    if (inDouble) {
+      if (ch === '\\') {
+        const next = input[i + 1];
+        if (next === '"' || next === '\\') {
+          escaped = true;
+          continue;
+        }
+        current += ch;
+        hasToken = true;
+        continue;
+      }
+      if (ch === '"') {
+        inDouble = false;
+      } else {
+        current += ch;
+      }
+      hasToken = true;
+      continue;
+    }
+
+    if (ch === '\\') {
+      escaped = true;
+      hasToken = true;
+      continue;
+    }
+
+    if (ch === "'") {
+      inSingle = true;
+      hasToken = true;
+      continue;
+    }
+
+    if (ch === '"') {
+      inDouble = true;
+      hasToken = true;
+      continue;
+    }
+
+    if (/\s/.test(ch)) {
+      if (hasToken) {
+        tokens.push(current);
+        current = '';
+        hasToken = false;
+      }
+      continue;
+    }
+
+    current += ch;
+    hasToken = true;
+  }
+
+  if (escaped || inSingle || inDouble) {
+    return { tokens: [], error: 'syntax error: unclosed quote' };
+  }
+
+  if (hasToken) {
+    tokens.push(current);
+  }
+
+  return { tokens };
+}
+
 export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Terminal(
   {
     title = 'Terminal',
@@ -50,6 +140,7 @@ export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Termi
 
   const bodyRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const historyRef = useRef<string[]>([]);
 
   useEffect(() => {
     if (bodyRef.current) {
@@ -79,15 +170,15 @@ export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Termi
     setLines([]);
   }, []);
 
-  const getHistory = useCallback(() => history, [history]);
+  const getHistory = useCallback(() => historyRef.current, []);
 
-  const builtInCommands = React.useMemo<Record<string, TerminalCommandDefinition>>(
-    () => ({
+  const builtInCommands = React.useMemo<Record<string, TerminalCommandDefinition>>(() => {
+    const defs: Record<string, TerminalCommandDefinition> = {
       help: {
         description: 'List all available commands and their usage',
         handler: () => {
           print('Available commands:', 'info');
-          const allCommands = { ...builtInCommands, ...commands };
+          const allCommands = { ...defs, ...commands };
           Object.entries(allCommands).forEach(([name, def]) => {
             const usage = def.usage ? ` ${def.usage}` : '';
             print(`  ${name.padEnd(14)}${usage.padEnd(20)} - ${def.description}`, 'muted');
@@ -110,11 +201,11 @@ export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Termi
       history: {
         description: 'Show recent command history',
         handler: () => {
-          if (history.length === 0) {
+          if (historyRef.current.length === 0) {
             print('History is empty.', 'muted');
             return;
           }
-          history.forEach((cmd, idx) => {
+          historyRef.current.forEach((cmd, idx) => {
             print(`  ${(idx + 1).toString().padStart(3, ' ')}  ${cmd}`);
           });
         },
@@ -125,9 +216,9 @@ export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Termi
           print(new Date().toString());
         },
       },
-    }),
-    [clear, commands, history, print],
-  );
+    };
+    return defs;
+  }, [clear, commands, print]);
 
   const executeCommand = useCallback(
     async (raw: string) => {
@@ -139,15 +230,23 @@ export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Termi
 
       if (!trimmed) return;
 
-      setHistory((prev) => [...prev, trimmed]);
+      const nextHistory = [...historyRef.current, trimmed];
+      historyRef.current = nextHistory;
+      setHistory(nextHistory);
 
-      const parts = trimmed.split(/\s+/);
-      const cmdName = parts[0]?.toLowerCase() ?? '';
-      const args = parts.slice(1);
+      const parsed = tokenizeCommandLine(trimmed);
+      if (parsed.error) {
+        print(parsed.error, 'error');
+        return;
+      }
+
+      const cmdName = parsed.tokens[0] ?? '';
+      const args = parsed.tokens.slice(1);
+      if (!cmdName) return;
 
       const context: TerminalContext = { print, clear, getHistory };
 
-      if (cmdName in commands) {
+      if (Object.hasOwn(commands, cmdName)) {
         const handler = commands[cmdName]?.handler;
         if (handler) {
           await handler(args, context, trimmed);
@@ -155,7 +254,7 @@ export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Termi
         return;
       }
 
-      if (cmdName in builtInCommands) {
+      if (Object.hasOwn(builtInCommands, cmdName)) {
         const handler = builtInCommands[cmdName]?.handler;
         if (handler) {
           await handler(args, context, trimmed);

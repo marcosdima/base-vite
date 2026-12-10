@@ -45,6 +45,6 @@ export const PROCESS_SHORTCUTS: readonly ShortcutItem[] = [
 ];
 
 export const CONSOLE_SHORTCUTS: readonly ShortcutItem[] = [
-  { label: '/help', command: '/help', hint: 'Listar todos los comandos disponibles' },
+  { label: 'help', command: 'help', hint: 'Listar todos los comandos disponibles' },
   { label: 'clear', command: 'clear', hint: 'Limpiar la salida de la terminal' },
 ];

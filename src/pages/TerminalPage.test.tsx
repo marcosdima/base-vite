@@ -4,26 +4,46 @@ import { render, screen } from '../test/render';
 import { TerminalPage } from './TerminalPage';
 
 describe('TerminalPage', () => {
-  it('renders the interactive terminal, dynamic prompt, and visual help panel', () => {
+  it('renders the interactive terminal with collapsible help hidden by default', () => {
     render(<TerminalPage />);
 
     expect(screen.getByText(/dev@unix-sim:\/home\/dev\$/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Ayuda visual de la terminal/i)).not.toBeInTheDocument();
+
+    const toggleBtn = screen.getByRole('button', { name: /Ayuda y botones/i });
+    expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(toggleBtn);
+    expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
+
     const helpPanel = screen.getByLabelText(/Ayuda visual de la terminal/i);
     expect(helpPanel).toBeInTheDocument();
-    expect(within(helpPanel).getByText(/Ayuda visual/i)).toBeInTheDocument();
+    expect(within(helpPanel).getByText('Ayuda visual')).toBeInTheDocument();
     expect(within(helpPanel).getByText(/15\/64 usados/i)).toBeInTheDocument();
+
+    // Collapse back using the header close button
+    fireEvent.click(within(helpPanel).getByRole('button', { name: /Cerrar ayuda visual/i }));
+    expect(screen.queryByLabelText(/Ayuda visual de la terminal/i)).not.toBeInTheDocument();
+    expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('supports both help and /help listing filesystem and process commands', async () => {
+  it('supports help and rejects removed /help command', async () => {
     render(<TerminalPage />);
 
     const input = screen.getByLabelText('Terminal input');
+    const form = input.closest('form')!;
+
     fireEvent.change(input, { target: { value: '/help' } });
-    fireEvent.submit(input.closest('form')!);
+    fireEvent.submit(form);
+    expect(await screen.findByText(/command not found: \/help/i)).toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: 'help' } });
+    fireEvent.submit(form);
 
     expect(await screen.findByText(/Filesystem & Inodes:/i)).toBeInTheDocument();
     expect(screen.getByText(/Processes & CPU Scheduler:/i)).toBeInTheDocument();
-    expect(screen.getByText(/help, \/help/i)).toBeInTheDocument();
+    expect(screen.getByText(/Show this command reference/i)).toBeInTheDocument();
+    expect(screen.queryByText(/help, \/help/i)).not.toBeInTheDocument();
   });
 
   it('executes uname, inodes, and stat commands without rigid disk read counts', async () => {
@@ -50,7 +70,7 @@ describe('TerminalPage', () => {
     expect(screen.getByText(/buffer\/page cache/i)).toBeInTheDocument();
   });
 
-  it('follows symlinks on cd, supports echo redirection, and updates the visual helper', async () => {
+  it('follows symlinks on cd, supports echo redirection, chmod/chown, and quoted filenames', async () => {
     render(<TerminalPage />);
 
     const input = screen.getByLabelText('Terminal input');
@@ -67,6 +87,18 @@ describe('TerminalPage', () => {
     fireEvent.submit(form);
     expect(await screen.findByText(/Size:\s+7\s+Blocks:\s+8 \(4K: 1\)/i)).toBeInTheDocument();
 
+    fireEvent.change(input, { target: { value: 'chmod +x demo.txt' } });
+    fireEvent.submit(form);
+    fireEvent.change(input, { target: { value: 'chown 1000:1000 demo.txt' } });
+    fireEvent.submit(form);
+    fireEvent.change(input, { target: { value: 'stat demo.txt' } });
+    fireEvent.submit(form);
+    expect(
+      await screen.findByText(
+        /Access:\s+\(0755\/-rwxr-xr-x\)\s+Uid:\s+\(1000\)\s+Gid:\s+\(1000\)/i,
+      ),
+    ).toBeInTheDocument();
+
     fireEvent.change(input, { target: { value: 'cd current' } });
     fireEvent.submit(form);
     expect(await screen.findByText(/dev@unix-sim:\/home\/dev\/projects\$/i)).toBeInTheDocument();
@@ -79,7 +111,7 @@ describe('TerminalPage', () => {
     expect(await screen.findByText(/hard link not allowed for directory/i)).toBeInTheDocument();
   });
 
-  it('supports process lifecycle commands (ps, spawn, admit, tick, kill) and shortcut clicks', async () => {
+  it('supports process lifecycle commands (ps, spawn, admit, tick, kill) and shortcut clicks when expanded', async () => {
     render(<TerminalPage />);
 
     const input = screen.getByLabelText('Terminal input');
@@ -97,7 +129,8 @@ describe('TerminalPage', () => {
     fireEvent.submit(form);
     expect(await screen.findByText(/\[1\] killed \(TERMINATED\)/i)).toBeInTheDocument();
 
-    // Clicking shortcut button runs command and updates terminal output
+    // Expand help panel and click shortcut button
+    fireEvent.click(screen.getByRole('button', { name: /Ayuda y botones/i }));
     const helpPanel = screen.getByLabelText(/Ayuda visual de la terminal/i);
     fireEvent.click(within(helpPanel).getByRole('button', { name: 'ps' }));
     expect(await screen.findByText(/1\s+TERMINATED/i)).toBeInTheDocument();
