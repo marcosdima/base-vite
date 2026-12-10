@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import {
   LuArrowRight,
   LuCheck,
@@ -7,6 +6,7 @@ import {
   LuLightbulb,
   LuTriangleAlert,
 } from 'react-icons/lu';
+import { useStepNavigation } from '@/hooks/useStepNavigation';
 import { PresentationCard } from '../components/PresentationCard';
 
 type PolicyId = 'fcfs' | 'sjf' | 'rr' | 'priority' | 'mlq' | 'mlfq';
@@ -333,8 +333,11 @@ function PolicyVisual({ policyId }: { policyId: PolicyId }) {
 }
 
 export function CpuPoliciesSlide() {
-  const [activeId, setActiveId] = useState<PolicyId>('fcfs');
-  const active = POLICIES.find((p) => p.id === activeId) ?? POLICIES[0]!;
+  const { index: activeIndex, goTo } = useStepNavigation({
+    totalSteps: POLICIES.length,
+    enableVerticalArrowKeys: true,
+  });
+  const active = POLICIES[activeIndex] ?? POLICIES[0]!;
 
   return (
     <div className="pres-policies-grid">
@@ -347,7 +350,7 @@ export function CpuPoliciesSlide() {
         </div>
 
         <div className="policies-tab-list" role="tablist" aria-label="Algoritmos de planificación">
-          {POLICIES.map((policy) => {
+          {POLICIES.map((policy, idx) => {
             const isSelected = policy.id === active.id;
             return (
               <button
@@ -356,7 +359,7 @@ export function CpuPoliciesSlide() {
                 role="tab"
                 aria-selected={isSelected}
                 className={`policy-tab-btn ${isSelected ? 'is-active' : ''}`}
-                onClick={() => setActiveId(policy.id)}
+                onClick={() => goTo(idx)}
               >
                 <span className="policy-tab-num font-mono">{policy.num}</span>
                 <div className="policy-tab-text">

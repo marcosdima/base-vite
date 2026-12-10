@@ -103,6 +103,11 @@ describe('PresentationPage', () => {
     expect(screen.getByText(/1\. FCFS \(First-Come, First-Served\)/i)).toBeInTheDocument();
     expect(screen.getAllByText(/Efecto Convoy/i).length).toBeGreaterThanOrEqual(1);
 
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+    expect(screen.getAllByText(/S\(n\+1\) = w · T\(n\)/i).length).toBeGreaterThanOrEqual(1);
+    fireEvent.keyDown(window, { key: 'ArrowUp' });
+    expect(screen.getByText(/1\. FCFS \(First-Come, First-Served\)/i)).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole('tab', { name: /SJF \/ SRTF/i }));
     expect(screen.getAllByText(/S\(n\+1\) = w · T\(n\)/i).length).toBeGreaterThanOrEqual(1);
 
@@ -128,6 +133,12 @@ describe('PresentationPage', () => {
     fireEvent.click(screen.getByRole('tab', { name: '8' }));
     const fcbInspector = document.getElementById('fcb-inline-inspector')!;
     expect(fcbInspector).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+    expect(
+      within(fcbInspector).getByLabelText(/Diagrama de desglose del campo mode/i),
+    ).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'ArrowUp' });
+    expect(within(fcbInspector).getByText(/Llamada open\(\)/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: /Permisos y ACL/i }));
     expect(
       within(fcbInspector).getByLabelText(/Diagrama de desglose del campo mode/i),

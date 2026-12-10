@@ -1,19 +1,23 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { LuFileCode, LuInfo } from 'react-icons/lu';
 import { FcbMetaDiagramRenderer } from '@/features/inodes/components/FcbMetaDiagramRenderer';
 import {
   buildFcbMetadataItems,
   createInodeDisplayMetadata,
 } from '@/features/inodes/model/fcbMetadata';
+import { useStepNavigation } from '@/hooks/useStepNavigation';
 import { PresentationCard } from '../components/PresentationCard';
 
 const SAMPLE_DATA_BLOCKS = 12;
 
 export function FcbAnatomySlide() {
-  const [activeId, setActiveId] = useState<string>('fcb_dir');
   const metadata = useMemo(() => createInodeDisplayMetadata(SAMPLE_DATA_BLOCKS), []);
   const fields = useMemo(() => buildFcbMetadataItems(metadata, SAMPLE_DATA_BLOCKS, 0), [metadata]);
-  const activeField = fields.find((f) => f.id === activeId) ?? fields[0]!;
+  const { index: activeIndex, goTo } = useStepNavigation({
+    totalSteps: fields.length,
+    enableVerticalArrowKeys: true,
+  });
+  const activeField = fields[activeIndex] ?? fields[0]!;
 
   return (
     <div className="pres-fcb-anatomy-grid">
@@ -28,7 +32,7 @@ export function FcbAnatomySlide() {
         </div>
 
         <div className="fcb-field-list" role="tablist" aria-label="Campos del FCB">
-          {fields.map((field) => {
+          {fields.map((field, idx) => {
             const isSelected = field.id === activeField.id;
             return (
               <button
@@ -37,7 +41,7 @@ export function FcbAnatomySlide() {
                 role="tab"
                 aria-selected={isSelected}
                 className={`fcb-field-btn ${isSelected ? 'is-active' : ''}`}
-                onClick={() => setActiveId(field.id)}
+                onClick={() => goTo(idx)}
               >
                 <div className="fcb-btn-top">
                   <strong>{field.name}</strong>

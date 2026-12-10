@@ -9,6 +9,8 @@ export interface UseStepNavigationOptions {
   initialStep?: number;
   /** Bind ArrowLeft/ArrowRight window keyboard navigation when enabled */
   enableArrowKeys?: boolean;
+  /** Bind ArrowUp/ArrowDown window keyboard navigation when enabled */
+  enableVerticalArrowKeys?: boolean;
 }
 
 export interface UseStepNavigationReturn {
@@ -34,6 +36,7 @@ export function useStepNavigation({
   totalSteps,
   initialStep = 0,
   enableArrowKeys = false,
+  enableVerticalArrowKeys = false,
 }: UseStepNavigationOptions): UseStepNavigationReturn {
   const [navState, setNavState] = useState<{ index: number; direction: StepDirection }>(() => ({
     index: clampIndex(initialStep, totalSteps),
@@ -94,7 +97,7 @@ export function useStepNavigation({
   );
 
   useEffect(() => {
-    if (!enableArrowKeys) return undefined;
+    if (!enableArrowKeys && !enableVerticalArrowKeys) return undefined;
 
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target instanceof Element ? e.target : null;
@@ -108,10 +111,16 @@ export function useStepNavigation({
         return;
       }
 
-      if (e.key === 'ArrowLeft') {
+      if (enableArrowKeys && e.key === 'ArrowLeft') {
         e.preventDefault();
         prev();
-      } else if (e.key === 'ArrowRight') {
+      } else if (enableArrowKeys && e.key === 'ArrowRight') {
+        e.preventDefault();
+        next();
+      } else if (enableVerticalArrowKeys && e.key === 'ArrowUp') {
+        e.preventDefault();
+        prev();
+      } else if (enableVerticalArrowKeys && e.key === 'ArrowDown') {
         e.preventDefault();
         next();
       }
@@ -119,7 +128,7 @@ export function useStepNavigation({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [enableArrowKeys, prev, next]);
+  }, [enableArrowKeys, enableVerticalArrowKeys, prev, next]);
 
   return {
     index: clampedIndex,
